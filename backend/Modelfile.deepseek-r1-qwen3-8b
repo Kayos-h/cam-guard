@@ -1,0 +1,4 @@
+FROM <LOCAL_GGUF_PATH>
+
+PARAMETER temperature 0.0
+PARAMETER num_ctx 16384
