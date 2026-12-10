@@ -14,12 +14,17 @@ class AuditSeverity(str, Enum):
 
 class RuleCode(str, Enum):
     PRO_RATA_MISMATCH = "PRO_RATA_MISMATCH"
+    WRONG_SHARE_MATH = "WRONG_SHARE_MATH"
     CAM_CAP_BREACH = "CAM_CAP_BREACH"
+    CAP_HISTORY_MISSING = "CAP_HISTORY_MISSING"
     ADMIN_FEE_CAP_BREACH = "ADMIN_FEE_CAP_BREACH"
-    ADMIN_FEE_BASE_INFLATION = "ADMIN_FEE_BASE_INFLATION"
     EXCLUDED_CAPEX = "EXCLUDED_CAPEX"
     EXCLUDED_KEYWORD = "EXCLUDED_KEYWORD"
     AMBIGUOUS_LINE_ITEM = "AMBIGUOUS_LINE_ITEM"
+    DUPLICATE_LINE_ITEM = "DUPLICATE_LINE_ITEM"
+    SUBTOTAL_LINE_ITEM = "SUBTOTAL_LINE_ITEM"
+    CREDIT_LINE_ITEM = "CREDIT_LINE_ITEM"
+    STATEMENT_TOTAL_MISMATCH = "STATEMENT_TOTAL_MISMATCH"
     AUDIT_DEADLINE_SOON = "AUDIT_DEADLINE_SOON"
     COMPLIANT_LINE = "COMPLIANT_LINE"
 
@@ -52,6 +57,10 @@ class AuditSummaryRead(BaseModel):
     violation_count: int = Field(..., ge=0)
     needs_review_count: int = Field(..., ge=0)
     findings: list[AuditFindingRead]
+    controllable_total: Decimal | None = None
+    cap_limit_amount: Decimal | None = None
+    weighted_pro_rata_pct: Decimal | None = None
+    warnings: list[str] = Field(default_factory=list)
 
 
 class DisputeStatus(str, Enum):
@@ -60,6 +69,19 @@ class DisputeStatus(str, Enum):
     NEGOTIATING = "negotiating"
     CREDITED = "credited"
     CLOSED = "closed"
+
+
+class DisputeEventRead(BaseModel):
+    id: int
+    dispute_id: int
+    event_type: str
+    message: str
+    status_from: str | None = None
+    status_to: str | None = None
+    amount: Decimal | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
 
 
 class DisputeRead(BaseModel):
@@ -73,5 +95,6 @@ class DisputeRead(BaseModel):
     letter_file_path: str | None = None
     sent_at: datetime | None = None
     updated_at: datetime
+    events: list[DisputeEventRead] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}

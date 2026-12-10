@@ -29,11 +29,19 @@ class ProRataRule(BaseModel):
     @model_validator(mode="after")
     def validate_ratio_consistency(self) -> "ProRataRule":
         expected = self.suite_sqft / self.total_center_sqft
-        if abs(expected - self.pro_rata_pct) > Decimal("0.005"):
+        if abs(expected - self.pro_rata_pct) > Decimal("0.0005"):
             raise ValueError(
                 f"pro_rata_pct ({self.pro_rata_pct}) does not match suite_sqft/total_center_sqft ({expected:.5f})"
             )
         return self
+
+
+class ProRataPeriod(BaseModel):
+    """A proportionate-share rule in force for a date range (amendment history)."""
+
+    effective_from: date
+    effective_to: date | None = None
+    pro_rata: ProRataRule
 
 
 class CamCapType(str, Enum):
@@ -61,6 +69,8 @@ class CamCapRule(BaseModel):
     def validate_cap_pct(self) -> "CamCapRule":
         if self.cap_type != CamCapType.NONE and self.annual_cap_pct is None:
             raise ValueError("annual_cap_pct is required when cap_type is not 'none'.")
+        if self.cap_type != CamCapType.NONE and self.citation is None:
+            raise ValueError("citation is required for an enforceable cap rule.")
         return self
 
 
@@ -107,8 +117,20 @@ class LeaseRulebookData(BaseModel):
     store_name: str
     effective_date: date | None = None
     pro_rata: ProRataRule
+    pro_rata_periods: list[ProRataPeriod] = Field(
+        default_factory=list,
+        description="Effective-dated pro-rata history used to blend mid-year share changes.",
+    )
     cam_cap: CamCapRule
     admin_fee: AdminFeeRule | None = None
     exclusions: ExclusionRule
     audit_rights: AuditRightsRule | None = None
     notes: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(
+        default_factory=list,
+        description="Non-fatal extraction concerns that a reviewer should inspect.",
+    )
+    review_required: bool = Field(
+        default=False,
+        description="True when a material term could not be extracted and a human must confirm.",
+    )

@@ -25,7 +25,7 @@ class CamLineItemInput(BaseModel):
     category: ExpenseCategory = ExpenseCategory.UNKNOWN
     total_building_amount: Decimal | None = Field(default=None, ge=0)
     billed_share_pct: Decimal | None = Field(default=None, ge=0, le=1)
-    tenant_billed_amount: Decimal = Field(..., ge=0)
+    tenant_billed_amount: Decimal
     page_number: int | None = Field(default=None, ge=1)
 
 
@@ -43,6 +43,7 @@ class CamStatementInput(BaseModel):
     billing_year: int = Field(..., ge=2000, le=2100)
     statement_received_date: date | None = None
     prior_year_controllable_total: Decimal | None = Field(default=None, ge=0)
+    printed_tenant_total: Decimal | None = Field(default=None, ge=0)
     line_items: list[CamLineItemInput] = Field(..., min_length=1)
 
 
@@ -54,7 +55,11 @@ class CamStatementRead(BaseModel):
     audit_deadline_date: date | None
     total_pool_billed: Decimal
     tenant_billed_total: Decimal
+    printed_tenant_total: Decimal | None
     prior_year_controllable_total: Decimal | None
+    controllable_total: Decimal | None
+    cap_limit_amount: Decimal | None
+    ingestion_warnings: list[str] = Field(default_factory=list)
     audit_status: str
 
     model_config = {"from_attributes": True}

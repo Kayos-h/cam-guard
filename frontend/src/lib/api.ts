@@ -1,35 +1,63 @@
 import type {
   AuditSummary,
+  AuthResponse,
+  AuthUser,
+  BulkRerunResult,
   CamStatement,
   Dispute,
+  DisputeEvent,
   DocumentRecord,
+  HighlightResponse,
+  JobRecord,
   LeaseRulebookData,
   LlmStatus,
-  NormalizedRect,
   Portfolio,
+  PortfolioBenchmarks,
   PortfolioDashboard,
   RulebookRead,
   StatementAuditDetail,
   Store,
 } from "./types";
+import { clearToken, getToken } from "./auth";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
   });
   if (!res.ok) {
+    if (
+      res.status === 401 &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/register")
+    ) {
+      clearToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("camguard:unauthorized"));
+      }
+    }
     let detail = `Request failed (${res.status})`;
     try {
       const data = await res.json();
       if (data?.detail) {
-        detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        if (typeof data.detail === "string") {
+          detail = data.detail;
+        } else if (typeof data.detail.message === "string") {
+          detail = data.detail.message;
+          if (Array.isArray(data.detail.failures) && data.detail.failures.length > 0) {
+            detail += ` (${data.detail.failures.length} citation check(s) failed)`;
+          }
+        } else {
+          detail = JSON.stringify(data.detail);
+        }
       }
     } catch {
       // ignore parse failure
@@ -37,6 +65,35 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(detail);
   }
   return res.json() as Promise<T>;
+}
+
+async function apiFetchBlob(path: string): Promise<Blob> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    if (res.status === 401) {
+      clearToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("camguard:unauthorized"));
+      }
+    }
+    throw new Error(`Download failed (${res.status})`);
+  }
+  return res.blob();
+}
+
+export async function downloadBlob(path: string, filename: string): Promise<void> {
+  const blob = await apiFetchBlob(path);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function formatMoney(value: string | number | null | undefined): string {
@@ -56,6 +113,44 @@ export function formatPct(decimalRatio: string | number | null | undefined): str
 }
 
 export const api = {
+  authConfig: () => apiFetch<{ enabled: boolean }>("/auth/config"),
+  register: (organizationName: string, email: string, password: string) =>
+    apiFetch<AuthResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        organization_name: organizationName,
+        email,
+        password,
+      }),
+    }),
+  login: (email: string, password: string) =>
+    apiFetch<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => apiFetch<AuthUser>("/auth/me"),
+  startDemo: () => apiFetch<AuthResponse>("/demo/login", { method: "POST" }),
+  forgotPassword: (email: string) =>
+    apiFetch<{ status: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, newPassword: string) =>
+    apiFetch<{ status: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password: newPassword }),
+    }),
+  verifyEmail: (token: string) =>
+    apiFetch<{ status: string }>("/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+  resendVerification: (email: string) =>
+    apiFetch<{ status: string }>("/auth/resend-verification", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
   getLlmStatus: () => apiFetch<LlmStatus>("/system/llm-status"),
 
   listPortfolios: () => apiFetch<Portfolio[]>("/portfolios"),
@@ -98,10 +193,11 @@ export const api = {
     });
   },
 
-  getDocumentFileUrl: (documentId: number) => `${API_BASE}/documents/${documentId}/file`,
+  getDocumentFileBlob: (documentId: number) =>
+    apiFetchBlob(`/documents/${documentId}/file`),
 
   getDocumentHighlight: (documentId: number, page: number, quote: string) =>
-    apiFetch<{ document_id: number; page: number; rects: NormalizedRect[] }>(
+    apiFetch<HighlightResponse>(
       `/documents/${documentId}/highlight?page=${page}&quote=${encodeURIComponent(quote)}`
     ),
 
@@ -111,12 +207,25 @@ export const api = {
       { method: "POST" }
     ),
 
+  extractRulebookAsync: (storeId: number, useMock = false) =>
+    apiFetch<JobRecord>(
+      `/stores/${storeId}/rulebook/extract-async?use_mock=${useMock ? "true" : "false"}`,
+      { method: "POST" }
+    ),
+
+  getJob: (jobId: number) => apiFetch<JobRecord>(`/jobs/${jobId}`),
+
   getStoreRulebook: (storeId: number) => apiFetch<RulebookRead>(`/stores/${storeId}/rulebook`),
 
-  confirmRulebook: (storeId: number, rules: LeaseRulebookData, isConfirmed = true) =>
+  confirmRulebook: (
+    storeId: number,
+    rules: LeaseRulebookData,
+    isConfirmed = true,
+    force = false
+  ) =>
     apiFetch<RulebookRead>(`/stores/${storeId}/rulebook`, {
       method: "PUT",
-      body: JSON.stringify({ rules, is_confirmed: isConfirmed }),
+      body: JSON.stringify({ rules, is_confirmed: isConfirmed, force }),
     }),
 
   listStoreStatements: (storeId: number) =>
@@ -126,12 +235,14 @@ export const api = {
     storeId: number,
     file: File,
     billingYear: number,
-    priorYearControllable?: string
+    priorYearControllable?: string,
+    printedTenantTotal?: string
   ) => {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("billing_year", String(billingYear));
     if (priorYearControllable) fd.append("prior_year_controllable_total", priorYearControllable);
+    if (printedTenantTotal) fd.append("printed_tenant_total", printedTenantTotal);
     return apiFetch<{ statement: CamStatement; summary: AuditSummary }>(
       `/stores/${storeId}/statements/upload-and-audit`,
       { method: "POST", body: fd }
@@ -140,6 +251,28 @@ export const api = {
 
   getStatementAudit: (statementId: number) =>
     apiFetch<StatementAuditDetail>(`/statements/${statementId}/audit`),
+
+  addCamLineItem: (statementId: number, payload: Record<string, unknown>) =>
+    apiFetch<StatementAuditDetail>(`/statements/${statementId}/line-items`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateCamLineItem: (
+    statementId: number,
+    lineItemId: number,
+    payload: Record<string, unknown>
+  ) =>
+    apiFetch<StatementAuditDetail>(
+      `/statements/${statementId}/line-items/${lineItemId}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
+
+  deleteCamLineItem: (statementId: number, lineItemId: number) =>
+    apiFetch<StatementAuditDetail>(
+      `/statements/${statementId}/line-items/${lineItemId}`,
+      { method: "DELETE" }
+    ),
 
   rerunAudit: (statementId: number) =>
     apiFetch<AuditSummary>(`/statements/${statementId}/audit`, { method: "POST" }),
@@ -158,5 +291,31 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  getDisputePdfUrl: (disputeId: number) => `${API_BASE}/disputes/${disputeId}/pdf`,
+  addDisputeNote: (disputeId: number, message: string) =>
+    apiFetch<DisputeEvent>(`/disputes/${disputeId}/events`, {
+      method: "POST",
+      body: JSON.stringify({ event_type: "note", message }),
+    }),
+
+  sendDisputeEmail: (disputeId: number, toEmail: string, note?: string) =>
+    apiFetch<Dispute>(`/disputes/${disputeId}/send`, {
+      method: "POST",
+      body: JSON.stringify({ to_email: toEmail, note: note || null }),
+    }),
+
+  rerunPortfolioAudits: (portfolioId: number) =>
+    apiFetch<BulkRerunResult>(`/portfolios/${portfolioId}/audits/rerun`, {
+      method: "POST",
+    }),
+
+  getPortfolioBenchmarks: (portfolioId: number) =>
+    apiFetch<PortfolioBenchmarks>(`/portfolios/${portfolioId}/benchmarks`),
+
+  downloadDisputePdf: (disputeId: number) =>
+    downloadBlob(`/disputes/${disputeId}/pdf`, `dispute_${disputeId}.pdf`),
+  downloadAuditWorkbook: (statementId: number) =>
+    downloadBlob(
+      `/statements/${statementId}/audit.xlsx`,
+      `cam_audit_statement_${statementId}.xlsx`
+    ),
 };

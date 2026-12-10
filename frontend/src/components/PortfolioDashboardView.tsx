@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,27 +8,71 @@ import {
   Clock,
   DollarSign,
   Plus,
+  RefreshCw,
   ShieldAlert,
   TrendingUp,
 } from "lucide-react";
-import type { PortfolioDashboard } from "@/lib/types";
-import { formatMoney } from "@/lib/api";
+import type { LandlordBenchmark, PortfolioDashboard } from "@/lib/types";
+import { api, formatMoney } from "@/lib/api";
 
 interface PortfolioDashboardViewProps {
   dashboard: PortfolioDashboard;
   onSelectStore: (storeId: number) => void;
   onOpenNewStore: () => void;
+  onRefresh: () => Promise<void>;
+  readOnly?: boolean;
 }
 
 export function PortfolioDashboardView({
   dashboard,
   onSelectStore,
   onOpenNewStore,
+  onRefresh,
+  readOnly,
 }: PortfolioDashboardViewProps) {
   const totalBilled = Number(dashboard.total_billed);
   const totalOvercharge = Number(dashboard.total_overcharge);
   const totalRecovered = Number(dashboard.total_recovered);
   const leakagePct = totalBilled > 0 ? ((totalOvercharge / totalBilled) * 100).toFixed(1) : "0.0";
+  const [rerunning, setRerunning] = useState(false);
+  const [benchmarks, setBenchmarks] = useState<LandlordBenchmark[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getPortfolioBenchmarks(dashboard.portfolio.id)
+      .then((result) => {
+        if (!cancelled) setBenchmarks(result.landlords);
+      })
+      .catch(() => {
+        if (!cancelled) setBenchmarks([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboard.portfolio.id]);
+
+  async function handleBulkRerun() {
+    setRerunning(true);
+    setNotice(null);
+    try {
+      const result = await api.rerunPortfolioAudits(dashboard.portfolio.id);
+      setNotice(
+        `Re-audited ${result.rerun_count} statement(s) · $${Number(
+          result.total_overcharge
+        ).toLocaleString(undefined, { minimumFractionDigits: 2 })} overcharge` +
+          (result.failed_count ? ` · ${result.failed_count} could not be re-audited` : "")
+      );
+      await onRefresh();
+      const refreshed = await api.getPortfolioBenchmarks(dashboard.portfolio.id);
+      setBenchmarks(refreshed.landlords);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Bulk re-audit failed");
+    } finally {
+      setRerunning(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -46,14 +91,32 @@ export function PortfolioDashboardView({
             Portfolio-wide CAM reconciliation audit &amp; landlord overcharge recovery
           </p>
         </div>
-        <button
-          onClick={onOpenNewStore}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
-        >
-          <Plus className="h-4 w-4" />
-          Add Location
-        </button>
+        {!readOnly && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleBulkRerun}
+              disabled={rerunning}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${rerunning ? "animate-spin" : ""}`} />
+              {rerunning ? "Re-auditing..." : "Re-audit Portfolio"}
+            </button>
+            <button
+              onClick={onOpenNewStore}
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+            >
+              <Plus className="h-4 w-4" />
+              Add Location
+            </button>
+          </div>
+        )}
       </div>
+
+      {notice && (
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs text-indigo-800">
+          {notice}
+        </div>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -227,6 +290,56 @@ export function PortfolioDashboardView({
         </div>
       </div>
 
+      {/* Landlord Benchmarks */}
+      {benchmarks.length > 0 && (
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <h2 className="text-sm font-semibold text-slate-900">Landlord Benchmarks</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Overcharge and recovery performance grouped by landlord.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                <tr>
+                  <th className="px-5 py-2.5">Landlord</th>
+                  <th className="px-5 py-2.5 text-right">Stores</th>
+                  <th className="px-5 py-2.5 text-right">Billed</th>
+                  <th className="px-5 py-2.5 text-right">Overcharge</th>
+                  <th className="px-5 py-2.5 text-right">Leakage</th>
+                  <th className="px-5 py-2.5 text-right">Recovered</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {benchmarks.map((row) => (
+                  <tr key={row.landlord_name}>
+                    <td className="px-5 py-2.5 font-medium text-slate-800">
+                      {row.landlord_name}
+                    </td>
+                    <td className="tabular-nums px-5 py-2.5 text-right text-slate-600">
+                      {row.store_count}
+                    </td>
+                    <td className="tabular-nums px-5 py-2.5 text-right font-mono text-slate-600">
+                      {formatMoney(row.total_billed)}
+                    </td>
+                    <td className="tabular-nums px-5 py-2.5 text-right font-mono font-semibold text-rose-600">
+                      {formatMoney(row.total_overcharge)}
+                    </td>
+                    <td className="tabular-nums px-5 py-2.5 text-right font-mono text-slate-600">
+                      {row.leakage_pct}%
+                    </td>
+                    <td className="tabular-nums px-5 py-2.5 text-right font-mono text-emerald-700">
+                      {formatMoney(row.total_recovered)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Stores Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="border-b border-slate-200 px-5 py-4">
@@ -262,13 +375,17 @@ export function PortfolioDashboardView({
                       {s.landlord_name || "—"}
                     </td>
                     <td className="px-5 py-3.5">
-                      {s.rulebook_confirmed ? (
+                      {s.rulebook_confirmed && s.rulebook_verified ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
                           <CheckCircle2 className="h-3 w-3" /> Verified
                         </span>
+                      ) : s.rulebook_confirmed && s.rulebook_override ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
+                          <ShieldAlert className="h-3 w-3" /> Override
+                        </span>
                       ) : s.has_rulebook ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200">
-                          Extracted
+                          Awaiting Confirmation
                         </span>
                       ) : (
                         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">

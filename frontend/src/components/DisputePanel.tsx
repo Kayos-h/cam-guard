@@ -9,14 +9,19 @@ interface DisputePanelProps {
   statementId: number | null;
   disputes: Dispute[];
   onRefresh: () => Promise<void>;
+  readOnly?: boolean;
 }
 
 const STATUS_STEPS: Dispute["status"][] = ["drafted", "sent", "negotiating", "credited"];
 
-export function DisputePanel({ statementId, disputes, onRefresh }: DisputePanelProps) {
+export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: DisputePanelProps) {
   const [generating, setGenerating] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [recoveredInputs, setRecoveredInputs] = useState<Record<number, string>>({});
+  const [noteInputs, setNoteInputs] = useState<Record<number, string>>({});
+  const [emailInputs, setEmailInputs] = useState<Record<number, string>>({});
+  const [savingNoteId, setSavingNoteId] = useState<number | null>(null);
+  const [sendingId, setSendingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleGenerate() {
@@ -30,6 +35,37 @@ export function DisputePanel({ statementId, disputes, onRefresh }: DisputePanelP
       setError(err instanceof Error ? err.message : "Failed to generate dispute");
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handleSendEmail(dispute: Dispute) {
+    const toEmail = (emailInputs[dispute.id] || "").trim();
+    if (!toEmail) return;
+    setSendingId(dispute.id);
+    setError(null);
+    try {
+      await api.sendDisputeEmail(dispute.id, toEmail);
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send letter");
+    } finally {
+      setSendingId(null);
+    }
+  }
+
+  async function handleAddNote(dispute: Dispute) {
+    const message = (noteInputs[dispute.id] || "").trim();
+    if (!message) return;
+    setSavingNoteId(dispute.id);
+    setError(null);
+    try {
+      await api.addDisputeNote(dispute.id, message);
+      setNoteInputs((prev) => ({ ...prev, [dispute.id]: "" }));
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add note");
+    } finally {
+      setSavingNoteId(null);
     }
   }
 
@@ -68,14 +104,16 @@ export function DisputePanel({ statementId, disputes, onRefresh }: DisputePanelP
             Generate formal audit exception notices ready to email your landlord or property manager
           </p>
         </div>
-        <button
-          onClick={handleGenerate}
-          disabled={!statementId || generating}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          <FileSignature className="h-4 w-4" />
-          {generating ? "Generating..." : "Generate Dispute Letter"}
-        </button>
+        {!readOnly && (
+          <button
+            onClick={handleGenerate}
+            disabled={!statementId || generating}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-50"
+          >
+            <FileSignature className="h-4 w-4" />
+            {generating ? "Generating..." : "Generate Dispute Letter"}
+          </button>
+        )}
       </div>
 
       {disputes.length === 0 ? (
@@ -115,6 +153,8 @@ export function DisputePanel({ statementId, disputes, onRefresh }: DisputePanelP
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {!readOnly && (
+                    <>
                     <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
                       {STATUS_STEPS.map((step) => (
                         <button
@@ -156,16 +196,40 @@ export function DisputePanel({ statementId, disputes, onRefresh }: DisputePanelP
                         Save $
                       </button>
                     </div>
+                    </>
+                    )}
 
-                    <a
-                      href={api.getDisputePdfUrl(d.id)}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      onClick={() => {
+                        api.downloadDisputePdf(d.id).catch((err) =>
+                          setError(err instanceof Error ? err.message : "Download failed")
+                        );
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Download PDF
-                    </a>
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="email"
+                        value={emailInputs[d.id] || ""}
+                        onChange={(e) =>
+                          setEmailInputs((prev) => ({ ...prev, [d.id]: e.target.value }))
+                        }
+                        placeholder="landlord@email.com"
+                        className="w-40 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+                      />
+                      <button
+                        onClick={() => handleSendEmail(d)}
+                        disabled={sendingId === d.id || !(emailInputs[d.id] || "").trim()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {sendingId === d.id ? "Sending..." : "Email"}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -174,6 +238,52 @@ export function DisputePanel({ statementId, disputes, onRefresh }: DisputePanelP
                   <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-800">
                     {d.letter_markdown}
                   </pre>
+                </div>
+
+                {/* Activity Timeline */}
+                <div className="border-t border-slate-200 px-5 py-4">
+                  <h4 className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                    Activity Timeline
+                  </h4>
+                  <ul className="mt-2 space-y-2">
+                    {(d.events || []).length === 0 ? (
+                      <li className="text-[11px] text-slate-400">No activity recorded yet.</li>
+                    ) : (
+                      d.events.map((event) => (
+                        <li key={event.id} className="flex items-start gap-2 text-[11px]">
+                          <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                          <div>
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 uppercase">
+                              {event.event_type}
+                            </span>
+                            <span className="ml-2 text-slate-700">{event.message}</span>
+                            <div className="text-[10px] text-slate-400">
+                              {new Date(event.created_at).toLocaleString()}
+                            </div>
+                          </div>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                  {!readOnly && (
+                  <div className="mt-3 flex gap-2">
+                    <input
+                      value={noteInputs[d.id] || ""}
+                      onChange={(e) =>
+                        setNoteInputs((prev) => ({ ...prev, [d.id]: e.target.value }))
+                      }
+                      placeholder="Add a call/email/settlement note..."
+                      className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      onClick={() => handleAddNote(d)}
+                      disabled={savingNoteId === d.id || !(noteInputs[d.id] || "").trim()}
+                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                    >
+                      {savingNoteId === d.id ? "Saving..." : "Add Note"}
+                    </button>
+                  </div>
+                  )}
                 </div>
               </div>
             );

@@ -21,9 +21,10 @@ DEFAULT_GGUF_PATH = (
 class Settings(BaseSettings):
     """Runtime settings for CAM Guard."""
 
-    app_name: str = "CAM Guard API"
+    app_name: str = "LeaseLens API"
     app_version: str = "0.1.0"
     environment: Literal["dev", "test", "prod"] = "dev"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'cam_guard.db').as_posix()}"
     upload_dir: Path = BASE_DIR / "data" / "uploads"
@@ -35,6 +36,35 @@ class Settings(BaseSettings):
     local_gguf_path: Path = DEFAULT_GGUF_PATH
     llm_api_key: str = ""
     llm_timeout_seconds: int = 120
+    llm_max_input_chars: int = 18000
+    llm_max_retries: int = 2
+
+    # OCR fallback for scanned/image-only PDFs. Requires Tesseract installed.
+    ocr_enabled: bool = True
+    ocr_dpi: int = 200
+    tesseract_cmd: str = ""
+
+    # Authentication, multi-tenancy, and operational hardening.
+    auth_enabled: bool = True
+    auth_secret: str = "dev-insecure-secret-change-me-please-rotate"
+    auth_token_minutes: int = 1440
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: str = ""
+    rate_limit_per_minute: int = 0  # 0 disables; set to 120+ in production
+    trust_cloudflare_ip_header: bool = False
+
+    # Email delivery (dispute letters, password reset, verification).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False
+    frontend_base_url: str = "http://localhost:3000"
+    email_verification_required: bool = False
+    password_reset_minutes: int = 30
+    email_verification_hours: int = 24
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),

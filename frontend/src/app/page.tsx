@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Building2, Database, ShieldCheck, X } from "lucide-react";
+import { LoginView } from "@/components/LoginView";
 import { PortfolioDashboardView } from "@/components/PortfolioDashboardView";
 import { Sidebar } from "@/components/Sidebar";
 import { StoreWorkspaceView } from "@/components/StoreWorkspaceView";
 import { api } from "@/lib/api";
-import type { LlmStatus, Portfolio, PortfolioDashboard } from "@/lib/types";
+import { clearToken, getToken, setToken } from "@/lib/auth";
+import type { AuthUser, LlmStatus, Portfolio, PortfolioDashboard } from "@/lib/types";
 
 export default function HomePage() {
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
@@ -17,6 +19,13 @@ export default function HomePage() {
   const [seedingDemo, setSeedingDemo] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [authEnabled, setAuthEnabled] = useState<boolean | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
+  const [authMessage, setAuthMessage] = useState("Checking session...");
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
 
   const [showNewPortfolio, setShowNewPortfolio] = useState<boolean>(false);
   const [newPortfolioName, setNewPortfolioName] = useState<string>("");
@@ -55,7 +64,7 @@ export default function HomePage() {
         setError(
           err instanceof Error
             ? err.message
-            : "Cannot reach CAM Guard API at http://127.0.0.1:8000"
+            : "Cannot reach LeaseLens API at http://127.0.0.1:8000"
         );
       } finally {
         setLoading(false);
@@ -65,8 +74,102 @@ export default function HomePage() {
   );
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setResetToken(params.get("reset_token"));
+    setVerifyToken(params.get("verify_token"));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function bootstrapAuth() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("demo") === "1") {
+          setAuthMessage("Preparing your read-only demo...");
+          try {
+            clearToken();
+            const demo = await api.startDemo();
+            setToken(demo.access_token);
+            const user = await api.me();
+            if (!cancelled) {
+              setAuthUser(user);
+              setAuthEnabled(true);
+              window.history.replaceState({}, "", window.location.pathname);
+            }
+            return;
+          } catch (err) {
+            if (!cancelled) {
+              setError(err instanceof Error ? err.message : "Could not start the demo");
+              setAuthEnabled(true);
+            }
+            return;
+          }
+        }
+        const config = await api.authConfig();
+        if (cancelled) return;
+        setAuthEnabled(config.enabled);
+        if (config.enabled) {
+          if (getToken()) {
+            try {
+              const user = await api.me();
+              if (!cancelled) setAuthUser(user);
+            } catch {
+              clearToken();
+            }
+          }
+        } else {
+          try {
+            const user = await api.me();
+            if (!cancelled) setAuthUser(user);
+          } catch {
+            // Local-dev identity is optional; data loading will surface any API issue.
+          }
+        }
+      } catch {
+        if (!cancelled) setAuthEnabled(true);
+      } finally {
+        if (!cancelled) setAuthChecking(false);
+      }
+    }
+    bootstrapAuth();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleUnauthorized() {
+      setAuthUser(null);
+      setPortfolios([]);
+      setDashboard(null);
+      setSelectedStoreId(null);
+      setSelectedPortfolioId(null);
+    }
+    window.addEventListener("camguard:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("camguard:unauthorized", handleUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (authChecking) return;
+    if (authEnabled === true && !authUser) return;
     refreshPortfolioData();
-  }, [refreshPortfolioData]);
+  }, [authChecking, authEnabled, authUser, refreshPortfolioData]);
+
+  function handleAuthenticated(user: AuthUser) {
+    setAuthUser(user);
+    setError(null);
+    setLoading(true);
+  }
+
+  function handleLogout() {
+    clearToken();
+    setAuthUser(null);
+    setPortfolios([]);
+    setDashboard(null);
+    setSelectedPortfolioId(null);
+    setSelectedStoreId(null);
+    setLoading(true);
+  }
 
   async function handleSelectPortfolio(id: number) {
     setSelectedPortfolioId(id);
@@ -122,6 +225,24 @@ export default function HomePage() {
   const activeStoreSummary =
     dashboard?.stores.find((s) => s.store_id === selectedStoreId) ?? null;
 
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F9FAFB] text-sm text-slate-500">
+        {authMessage}
+      </div>
+    );
+  }
+
+  if (authEnabled && !authUser) {
+    return (
+      <LoginView
+        onAuthenticated={handleAuthenticated}
+        resetToken={resetToken}
+        verifyToken={verifyToken}
+      />
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#F9FAFB]">
       <Sidebar
@@ -135,10 +256,27 @@ export default function HomePage() {
         onSelectStore={setSelectedStoreId}
         onOpenNewPortfolio={() => setShowNewPortfolio(true)}
         onLoadDemo={handleLoadDemo}
+        user={authUser}
+        readOnly={authUser?.role === "viewer"}
+        onLogout={authEnabled ? handleLogout : undefined}
       />
 
       <main className="flex-1 overflow-y-auto px-6 py-6 lg:px-10">
         <div className="mx-auto max-w-7xl">
+          {authUser?.role === "viewer" && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-900">
+              <span>
+                You are in the LeaseLens read-only demo. Explore the dashboard, audit findings,
+                and PDF proof viewer.
+              </span>
+              <button
+                onClick={handleLogout}
+                className="rounded-md bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-500"
+              >
+                Create my own account
+              </button>
+            </div>
+          )}
           {error && (
             <div className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
               <span className="font-semibold">Connection error:</span> {error}
@@ -154,19 +292,22 @@ export default function HomePage() {
               storeSummary={activeStoreSummary}
               onBackToPortfolio={() => setSelectedStoreId(null)}
               onPortfolioRefresh={() => refreshPortfolioData(selectedPortfolioId)}
+              readOnly={authUser?.role === "viewer"}
             />
           ) : dashboard ? (
             <PortfolioDashboardView
               dashboard={dashboard}
               onSelectStore={(id) => setSelectedStoreId(id)}
               onOpenNewStore={() => setShowNewStore(true)}
+              onRefresh={() => refreshPortfolioData(selectedPortfolioId)}
+              readOnly={authUser?.role === "viewer"}
             />
           ) : (
             <div className="mx-auto mt-16 max-w-lg rounded-lg border border-slate-200 bg-white p-8">
               <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-slate-900 text-white">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h1 className="text-lg font-semibold text-slate-900">CAM Guard</h1>
+              <h1 className="text-lg font-semibold text-slate-900">LeaseLens</h1>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                 Upload commercial lease PDFs and annual landlord CAM reconciliations to audit
                 proportionate share math, expense caps, and excluded capital pass-throughs.

@@ -4,8 +4,11 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $backendDir = Join-Path $root "backend"
 $frontendDir = Join-Path $root "frontend"
 
-Write-Host "Starting CAM Guard Backend (http://127.0.0.1:8000)..."
-$backendProc = Start-Process -FilePath "python" -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--reload" -WorkingDirectory $backendDir -PassThru
+$venvPython = Join-Path $root ".venv\Scripts\python.exe"
+$pythonExe = if (Test-Path $venvPython) { $venvPython } else { "python" }
+
+Write-Host "Starting CAM Guard Backend (http://127.0.0.1:8000) using $pythonExe..."
+$backendProc = Start-Process -FilePath $pythonExe -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--reload" -WorkingDirectory $backendDir -PassThru
 
 Write-Host "Starting CAM Guard Frontend (http://localhost:3000)..."
 $frontendProc = Start-Process -FilePath "npm.cmd" -ArgumentList "run", "dev" -WorkingDirectory $frontendDir -PassThru

@@ -98,6 +98,12 @@ def build_dispute_markdown(
             "",
             "Tenant reserves all audit and inspection rights under the Lease.",
             "",
+            "## Important Notice",
+            "",
+            "This notice was generated with software assistance from the lease and reconciliation "
+            "documents provided. It is not legal advice. Tenant should verify every figure and "
+            "citation against the source documents and consult qualified counsel before sending.",
+            "",
             f"Sincerely,  \n**{portfolio_name}** ({store_name})",
         ]
     )

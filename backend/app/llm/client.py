@@ -4,10 +4,15 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
+import time
 from typing import Any
 import httpx
 
 from app.config import settings
+
+
+class LLMRequestError(RuntimeError):
+    """Raised after retries are exhausted or the provider returns a fatal error."""
 
 
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -110,11 +115,44 @@ class LLMClient:
         self.model = model or settings.llm_model
         self.api_key = api_key if api_key is not None else settings.llm_api_key
         self.timeout = timeout or settings.llm_timeout_seconds
+        self.max_retries = max(0, settings.llm_max_retries)
+
+    def _post_with_retries(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str] | None = None,
+    ) -> httpx.Response:
+        """POST with bounded exponential backoff for timeouts, 429, and 5xx errors."""
+        last_error: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = httpx.post(url, headers=headers, json=payload, timeout=self.timeout)
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    raise httpx.HTTPStatusError(
+                        f"Transient LLM error {resp.status_code}",
+                        request=resp.request,
+                        response=resp,
+                    )
+                resp.raise_for_status()
+                return resp
+            except httpx.HTTPStatusError as exc:
+                last_error = exc
+                status = exc.response.status_code
+                if status != 429 and status < 500:
+                    break
+            except (httpx.TimeoutException, httpx.TransportError) as exc:
+                last_error = exc
+            if attempt < self.max_retries:
+                time.sleep(min(8.0, 1.0 * (2**attempt)))
+        raise LLMRequestError(
+            f"LLM request to {url} failed after {self.max_retries + 1} attempt(s): {last_error}"
+        ) from last_error
 
     def generate_text(self, system_prompt: str, user_prompt: str, json_mode: bool = False) -> str:
         """Send a prompt to the configured local or cloud LLM backend."""
         if self.provider == "mock":
-            raise RuntimeError("Mock provider requires explicit fixture handler in Section 3.")
+            raise RuntimeError("Mock provider requires an explicit fixture handler.")
 
         if self.provider == "ollama":
             payload: dict[str, Any] = {
@@ -128,8 +166,7 @@ class LLMClient:
             }
             if json_mode:
                 payload["format"] = "json"
-            resp = httpx.post(f"{self.base_url}/api/chat", json=payload, timeout=self.timeout)
-            resp.raise_for_status()
+            resp = self._post_with_retries(f"{self.base_url}/api/chat", payload)
             return resp.json()["message"]["content"]
 
         if self.provider == "openai_compat":
@@ -146,13 +183,11 @@ class LLMClient:
             }
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
-            resp = httpx.post(
+            resp = self._post_with_retries(
                 f"{self.base_url}/v1/chat/completions",
+                payload,
                 headers=headers,
-                json=payload,
-                timeout=self.timeout,
             )
-            resp.raise_for_status()
             return resp.json()["choices"][0]["message"]["content"]
 
         raise ValueError(f"Unsupported LLM provider: {self.provider}")

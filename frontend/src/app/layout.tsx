@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CAM Guard — Forensic Commercial Lease & CAM Audit Platform",
+  title: "LeaseLens — Forensic Commercial Lease & CAM Audit Platform",
   description:
-    "Tenant-side commercial lease compliance and CAM reconciliation overcharge auditor for multi-unit operators.",
+    "LeaseLens finds CAM and commercial-lease overcharges with clause-cited proof and deterministic audit math.",
 };
 
 export default function RootLayout({

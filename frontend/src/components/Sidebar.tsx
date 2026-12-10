@@ -1,7 +1,14 @@
 "use client";
 
-import { Database, FolderPlus, LayoutDashboard, ShieldCheck, Store as StoreIcon } from "lucide-react";
-import type { LlmStatus, Portfolio, StoreDashboardSummary } from "@/lib/types";
+import {
+  Database,
+  FolderPlus,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  Store as StoreIcon,
+} from "lucide-react";
+import type { AuthUser, LlmStatus, Portfolio, StoreDashboardSummary } from "@/lib/types";
 import { formatMoney } from "@/lib/api";
 
 interface SidebarProps {
@@ -15,6 +22,9 @@ interface SidebarProps {
   onSelectStore: (storeId: number | null) => void;
   onOpenNewPortfolio: () => void;
   onLoadDemo: () => void;
+  user?: AuthUser | null;
+  readOnly?: boolean;
+  onLogout?: () => void;
 }
 
 export function Sidebar({
@@ -28,6 +38,9 @@ export function Sidebar({
   onSelectStore,
   onOpenNewPortfolio,
   onLoadDemo,
+  user,
+  readOnly,
+  onLogout,
 }: SidebarProps) {
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-700">
@@ -37,7 +50,7 @@ export function Sidebar({
           <ShieldCheck className="h-4 w-4" />
         </div>
         <div>
-          <span className="text-sm font-semibold tracking-tight text-slate-900">CAM Guard</span>
+          <span className="text-sm font-semibold tracking-tight text-slate-900">LeaseLens</span>
           <p className="text-[11px] text-slate-500">Lease Audit &amp; Recovery</p>
         </div>
       </div>
@@ -46,13 +59,15 @@ export function Sidebar({
       <div className="border-b border-slate-200 px-4 py-3">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] font-medium text-slate-500">Portfolio</span>
-          <button
-            onClick={onOpenNewPortfolio}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900"
-          >
-            <FolderPlus className="h-3 w-3" />
-            New
-          </button>
+          {!readOnly && (
+            <button
+              onClick={onOpenNewPortfolio}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900"
+            >
+              <FolderPlus className="h-3 w-3" />
+              New
+            </button>
+          )}
         </div>
         {portfolios.length > 0 ? (
           <select
@@ -131,14 +146,36 @@ export function Sidebar({
 
       {/* Footer */}
       <div className="space-y-2.5 border-t border-slate-200 p-3">
-        <button
-          onClick={onLoadDemo}
-          disabled={seedingDemo}
-          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          <Database className="h-3.5 w-3.5 text-slate-500" />
-          {seedingDemo ? "Loading Sample..." : "Load Sample Portfolio"}
-        </button>
+        {user && (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2">
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-medium text-slate-700">{user.email}</p>
+              <p className="truncate text-[10px] text-slate-400 capitalize">
+                {user.role} · {user.organization_name}
+              </p>
+            </div>
+            {onLogout && (
+              <button
+                onClick={onLogout}
+                title="Sign out"
+                className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-600"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {!readOnly && (
+          <button
+            onClick={onLoadDemo}
+            disabled={seedingDemo}
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Database className="h-3.5 w-3.5 text-slate-500" />
+            {seedingDemo ? "Loading Sample..." : "Load Sample Portfolio"}
+          </button>
+        )}
 
         <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
           <span>Engine</span>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hlenterprises.com.np/sitemap.xml

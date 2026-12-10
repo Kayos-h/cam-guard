@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { ChevronLeft, ChevronRight, Columns2, FileText, Highlighter, Maximize2 } from "lucide-react";
 import type { DocumentRecord, NormalizedRect } from "@/lib/types";
 import { api } from "@/lib/api";
@@ -27,31 +28,106 @@ function SinglePdfCanvas({
   onChangePage,
 }: SinglePdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const pdfRef = useRef<PDFDocumentProxy | null>(null);
+  const pdfUrlRef = useRef<string | null>(null);
   const [numPages, setNumPages] = useState<number>(1);
+  const [pdfReady, setPdfReady] = useState<number>(0);
+  const [viewportWidth, setViewportWidth] = useState<number>(0);
   const [rects, setRects] = useState<NormalizedRect[]>([]);
+  const [matchConfidence, setMatchConfidence] = useState<number>(0);
+  const [matchMethod, setMatchMethod] = useState<string>("none");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    async function renderPage() {
-      if (!selectedDocId) return;
+    async function loadDocument() {
+      if (!selectedDocId) {
+        pdfRef.current?.destroy();
+        pdfRef.current = null;
+        if (pdfUrlRef.current) {
+          URL.revokeObjectURL(pdfUrlRef.current);
+          pdfUrlRef.current = null;
+        }
+        setNumPages(1);
+        setLoading(false);
+        setPdfReady((value) => value + 1);
+        return;
+      }
       setLoading(true);
       setError(null);
+      let objectUrl: string | null = null;
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        const blob = await api.getDocumentFileBlob(selectedDocId);
+        objectUrl = URL.createObjectURL(blob);
+        const loaded = await pdfjs.getDocument(objectUrl).promise;
+        if (cancelled) {
+          loaded.destroy();
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        pdfRef.current?.destroy();
+        if (pdfUrlRef.current) URL.revokeObjectURL(pdfUrlRef.current);
+        pdfRef.current = loaded;
+        pdfUrlRef.current = objectUrl;
+        setNumPages(loaded.numPages);
+        setPdfReady((value) => value + 1);
+      } catch (err) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load PDF");
+          setLoading(false);
+        }
+      }
+    }
+    loadDocument();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDocId]);
 
-        const loadingTask = pdfjs.getDocument(api.getDocumentFileUrl(selectedDocId));
-        const pdf = await loadingTask.promise;
-        if (cancelled) return;
+  useEffect(() => {
+    return () => {
+      pdfRef.current?.destroy();
+      pdfRef.current = null;
+      if (pdfUrlRef.current) {
+        URL.revokeObjectURL(pdfUrlRef.current);
+        pdfUrlRef.current = null;
+      }
+    };
+  }, []);
 
-        setNumPages(pdf.numPages);
+  useEffect(() => {
+    const element = viewportRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? element.clientWidth;
+      if (width > 0) setViewportWidth(width);
+    });
+    observer.observe(element);
+    setViewportWidth(element.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPage() {
+      const pdf = pdfRef.current;
+      if (!pdf) return;
+      setLoading(true);
+      setError(null);
+      try {
         const safePage = Math.min(Math.max(1, pageNumber), pdf.numPages);
         const page = await pdf.getPage(safePage);
         if (cancelled) return;
 
-        const scale = 1.35;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const availableWidth =
+          viewportWidth > 0 ? Math.max(240, viewportWidth - 32) : baseViewport.width;
+        const scale = Math.max(0.25, Math.min(1.35, availableWidth / baseViewport.width));
         const viewport = page.getViewport({ scale });
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -78,20 +154,30 @@ function SinglePdfCanvas({
     return () => {
       cancelled = true;
     };
-  }, [selectedDocId, pageNumber]);
+  }, [pageNumber, pdfReady, viewportWidth]);
 
   useEffect(() => {
     let cancelled = false;
     async function fetchHighlights() {
       if (!selectedDocId || !highlightQuote || highlightQuote.trim().length < 3) {
         setRects([]);
+        setMatchConfidence(0);
+        setMatchMethod("none");
         return;
       }
       try {
         const res = await api.getDocumentHighlight(selectedDocId, pageNumber, highlightQuote);
-        if (!cancelled) setRects(res.rects || []);
+        if (!cancelled) {
+          setRects(res.rects || []);
+          setMatchConfidence(res.confidence ?? 0);
+          setMatchMethod(res.method ?? "none");
+        }
       } catch {
-        if (!cancelled) setRects([]);
+        if (!cancelled) {
+          setRects([]);
+          setMatchConfidence(0);
+          setMatchMethod("none");
+        }
       }
     }
     fetchHighlights();
@@ -159,16 +245,25 @@ function SinglePdfCanvas({
         <div className="flex items-center gap-2 border-b border-amber-200/80 bg-amber-50/70 px-3 py-1.5 text-[11px] text-amber-900">
           <Highlighter className="h-3.5 w-3.5 shrink-0 text-amber-600" />
           <span className="truncate italic">&ldquo;{highlightQuote}&rdquo;</span>
-          {rects.length > 0 && (
+          {rects.length > 0 ? (
             <span className="ml-auto shrink-0 rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-semibold">
-              Highlighted
+              {matchMethod === "exact"
+                ? "Exact match"
+                : `Fuzzy ${Math.round(matchConfidence * 100)}%`}
             </span>
-          )}
+          ) : matchConfidence > 0 ? (
+            <span className="ml-auto shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+              No reliable match (best {Math.round(matchConfidence * 100)}%)
+            </span>
+          ) : null}
         </div>
       )}
 
       {/* Canvas Viewport */}
-      <div className="relative flex max-h-[620px] min-h-[380px] flex-1 items-start justify-center overflow-auto bg-slate-100/80 p-4">
+      <div
+        ref={viewportRef}
+        className="relative flex max-h-[620px] min-h-[380px] flex-1 items-start justify-center overflow-auto bg-slate-100/80 p-4"
+      >
         {!selectedDocId ? (
           <div className="my-auto flex flex-col items-center text-center text-slate-400">
             <FileText className="mb-2 h-8 w-8" />

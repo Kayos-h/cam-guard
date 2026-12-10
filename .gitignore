@@ -14,11 +14,13 @@ venv/
 *.sqlite3
 data/uploads/
 data/exports/
+data/backups/
 
 # Node / Frontend
 node_modules/
 .next/
 out/
+*.tsbuildinfo
 
 # IDE
 .vscode/

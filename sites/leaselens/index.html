@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeaseLens — Find every CAM overcharge. Prove it with the lease.</title>
+  <meta name="description" content="LeaseLens audits commercial CAM reconciliations against the lease itself. Clause-cited findings, deterministic math, side-by-side PDF proof, and dispute letters for multi-unit tenants." />
+  <link rel="canonical" href="https://leaselens.hlenterprises.com.np/" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LeaseLens" />
+  <meta property="og:title" content="LeaseLens — Every CAM charge, proven." />
+  <meta property="og:description" content="Tenant-side CAM audit software. Turn a landlord reconciliation into a clause-cited recovery case." />
+  <meta property="og:url" content="https://leaselens.hlenterprises.com.np/" />
+  <meta property="og:image" content="https://leaselens.hlenterprises.com.np/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LeaseLens — Every CAM charge, proven." />
+  <meta name="twitter:description" content="Clause-cited CAM audits, deterministic math, and dispute letters for multi-unit tenants." />
+  <meta name="twitter:image" content="https://leaselens.hlenterprises.com.np/assets/og.png" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "LeaseLens",
+        "url": "https://leaselens.hlenterprises.com.np/",
+        "parentOrganization": { "@type": "Organization", "name": "Hira Laxmi Enterprises" }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "LeaseLens",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "url": "https://leaselens.hlenterprises.com.np/",
+        "description": "Tenant-side CAM reconciliation and commercial lease overcharge audit software with clause-cited findings and PDF proof.",
+        "creator": { "@type": "Organization", "name": "Hira Laxmi Enterprises" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What does LeaseLens audit?",
+            "acceptedAnswer": { "@type": "Answer", "text": "LeaseLens audits annual CAM and operating-expense reconciliations against the lease: pro-rata share, controllable caps, administrative fees, excluded expenses, and dispute deadlines." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the AI do the math?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. LeaseLens uses deterministic Decimal math for every audit finding. AI assists only with reading lease clauses, and every extracted rule must be confirmed and citation-verified." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I see the proof?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every finding links to the cited lease clause and the CAM statement line in a side-by-side PDF viewer, with exact and fuzzy match confidence." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <header class="site-header" data-header>
+    <a class="brand" href="/" aria-label="LeaseLens home">
+      <svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-hidden="true">
+        <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="20" cy="20" r="5" fill="currentColor"/>
+        <path d="M7 20h8M25 20h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <span>LeaseLens</span>
+    </a>
+    <nav class="nav" data-nav aria-label="Primary">
+      <a href="#problem">Why</a>
+      <a href="#how">How it works</a>
+      <a href="#proof">Proof</a>
+      <a href="#security">Trust</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-small btn-primary" href="https://app.hlenterprises.com.np/?demo=1" target="_blank" rel="noopener">Try the demo</a>
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-menu-toggle>
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero section-shell">
+      <div class="hero-copy">
+        <p class="eyebrow" data-hero><span class="pulse-dot"></span> Tenant-side CAM audit</p>
+        <h1 data-hero>
+          Every CAM charge,
+          <em>proven.</em>
+        </h1>
+        <p class="lede" data-hero>
+          LeaseLens turns a landlord’s reconciliation into a clause-cited audit.
+          Upload the lease and the CAM statement — see every overcharge, the exact
+          clause that disallows it, and the line on the bill.
+        </p>
+        <div class="hero-actions" data-hero>
+          <a class="btn btn-primary" href="https://app.hlenterprises.com.np/?demo=1" target="_blank" rel="noopener">
+            Try the live demo <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="btn btn-ghost" href="#how">See how it works</a>
+        </div>
+        <p class="hero-note" data-hero>Read-only demo · no pricing · no setup</p>
+      </div>
+
+      <div class="hero-visual" data-hero-visual aria-label="Animated LeaseLens audit preview">
+        <div class="orbit orbit-a"></div>
+        <div class="orbit orbit-b"></div>
+        <div class="lens-glow"></div>
+        <div class="audit-card">
+          <div class="audit-top">
+            <span class="window-dots"><i></i><i></i><i></i></span>
+            <span class="audit-file">oakridge_cam_2025.pdf</span>
+            <span class="audit-badge">AUDIT</span>
+          </div>
+          <div class="scanline"></div>
+          <div class="audit-body">
+            <div class="clause-block">
+              <span class="mini-label">Lease · §7.3</span>
+              <p>“Controllable Operating Expenses shall not increase by more than <mark>5.00%</mark> per calendar year…”</p>
+            </div>
+            <div class="bill-row">
+              <span>Landscaping &amp; grounds</span>
+              <span>$4,800</span>
+            </div>
+            <div class="bill-row">
+              <span>Parking lot resurfacing</span>
+              <span class="strike">$3,000</span>
+            </div>
+            <div class="bill-row">
+              <span>Admin fee · 6%</span>
+              <span class="strike">$1,512</span>
+            </div>
+            <div class="finding-pill">
+              <span class="finding-dot"></span>
+              <span>3 violations · <strong>$5,661</strong> overbilled</span>
+            </div>
+          </div>
+        </div>
+        <div class="float-chip chip-a">Citation verified <span>✓</span></div>
+        <div class="float-chip chip-b">Math: Decimal only <span>✓</span></div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Pro-rata share</span><span>•</span><span>Controllable cap</span><span>•</span>
+        <span>Admin fee</span><span>•</span><span>Excluded CapEx</span><span>•</span>
+        <span>Audit window</span><span>•</span><span>Dispute letters</span><span>•</span>
+        <span>Pro-rata share</span><span>•</span><span>Controllable cap</span><span>•</span>
+        <span>Admin fee</span><span>•</span><span>Excluded CapEx</span><span>•</span>
+        <span>Audit window</span><span>•</span><span>Dispute letters</span><span>•</span>
+      </div>
+    </div>
+
+    <section id="problem" class="section section-shell">
+      <div class="section-head">
+        <p class="eyebrow"><span class="index">01</span> The problem</p>
+        <h2 data-reveal>A CAM statement is <em>designed</em> to be hard to check.</h2>
+        <p class="section-lede" data-reveal>Landlords bundle pools, shares, caps, fees, and exclusions into one annual number. The lease holds the rules. The statement holds the arithmetic. Most tenants never put them side by side.</p>
+      </div>
+      <div class="problem-grid">
+        <article class="problem-card" data-reveal>
+          <span class="card-num">01</span>
+          <h3>The math is buried</h3>
+          <p>A share percentage applied to the wrong pool, an admin fee on the wrong base, a cap that was never tested.</p>
+        </article>
+        <article class="problem-card" data-reveal>
+          <span class="card-num">02</span>
+          <h3>The clauses are scattered</h3>
+          <p>Pro-rata in one section, exclusions in another, audit rights on a different page. One missed clause hides a recovery.</p>
+        </article>
+        <article class="problem-card" data-reveal>
+          <span class="card-num">03</span>
+          <h3>The deadline is silent</h3>
+          <p>Most leases give you 60–120 days to dispute. Miss it and the statement stands — even when the bill is wrong.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="how" class="section how-section">
+      <div class="section-shell">
+        <div class="section-head">
+          <p class="eyebrow"><span class="index">02</span> How it works</p>
+          <h2 data-reveal>Lease in. <em>Proof</em> out.</h2>
+          <p class="section-lede" data-reveal>Three steps, one auditable trail. Every rule is cited; every dollar is accounted for exactly once.</p>
+        </div>
+      </div>
+      <div class="how-pin" data-how-pin>
+        <div class="how-steps">
+          <article class="how-step is-active" data-step="0">
+            <span class="step-kicker">Step 01</span>
+            <h3>Upload the lease &amp; the bill</h3>
+            <p>Base lease, amendments, and the annual CAM reconciliation. PDF, XLSX, or CSV. Scanned statements are OCR’d.</p>
+            <div class="step-tags"><span>PDF</span><span>XLSX</span><span>CSV</span><span>OCR</span></div>
+          </article>
+          <article class="how-step" data-step="1">
+            <span class="step-kicker">Step 02</span>
+            <h3>Confirm a cited rulebook</h3>
+            <p>LeaseLens extracts the pro-rata share, caps, fees, exclusions, and audit window. Every rule carries a verbatim quote and page. You confirm it before any audit runs.</p>
+            <div class="step-tags"><span>Exact quotes</span><span>Fuzzy confidence</span><span>Human gate</span></div>
+          </article>
+          <article class="how-step" data-step="2">
+            <span class="step-kicker">Step 03</span>
+            <h3>Audit every line, then dispute</h3>
+            <p>Deterministic Decimal math tests each line and the statement as a whole. Findings link to the clause and the bill. Export a clause-cited dispute letter and track recovery.</p>
+            <div class="step-tags"><span>Line-level</span><span>Statement-level</span><span>Dispute PDF</span></div>
+          </article>
+        </div>
+        <div class="how-visual" data-how-visual>
+          <div class="how-panel is-active" data-panel="0">
+            <div class="doc-stack">
+              <div class="doc doc-a"><span>BASE LEASE</span><i></i><i></i><i></i></div>
+              <div class="doc doc-b"><span>AMENDMENT</span><i></i><i></i></div>
+              <div class="doc doc-c"><span>CAM 2025</span><i></i><i></i><i></i></div>
+            </div>
+            <div class="upload-badge">4 files parsed</div>
+          </div>
+          <div class="how-panel" data-panel="1">
+            <div class="rulebook-mock">
+              <div class="rulebook-top"><span>Lease Rulebook</span><span class="verified">Verified 5/5</span></div>
+              <div class="rule-line"><span>Pro-rata share</span><strong>6.00%</strong><em>p.3</em></div>
+              <div class="rule-line"><span>Controllable cap</span><strong>5.00%</strong><em>p.3</em></div>
+              <div class="rule-line"><span>Admin fee cap</span><strong>3.00%</strong><em>p.2</em></div>
+              <div class="rule-line"><span>Audit window</span><strong>90 days</strong><em>p.4</em></div>
+              <div class="rule-quote">“Controllable Operating Expenses shall not increase by more than 5.00%…”</div>
+            </div>
+          </div>
+          <div class="how-panel" data-panel="2">
+            <div class="finding-mock">
+              <div class="finding-row"><span class="sev sev-red">Violation</span><span>Controllable cap breach</span><strong>$1,500</strong></div>
+              <div class="finding-row"><span class="sev sev-red">Violation</span><span>Excluded CapEx</span><strong>$3,000</strong></div>
+              <div class="finding-row"><span class="sev sev-red">Violation</span><span>Admin fee overcharge</span><strong>$1,161</strong></div>
+              <div class="finding-total"><span>Total overcharge</span><strong>$5,661.00</strong></div>
+              <div class="finding-actions"><span>Dispute letter ready</span><span>↗</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section section-shell">
+      <div class="section-head">
+        <p class="eyebrow"><span class="index">03</span> The product</p>
+        <h2 data-reveal>Built like an audit file, <em>not a chatbot.</em></h2>
+        <p class="section-lede" data-reveal>Every finding has a rule, a page, a number, and a proof path. Nothing is a black box.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card feature-wide" data-reveal>
+          <span class="feature-icon">◎</span>
+          <h3>Clause-cited findings</h3>
+          <p>Pro-rata, caps, admin fees, exclusions, and deadlines — each with the exact lease quote and page that governs it.</p>
+          <div class="feature-visual citation-visual">
+            <span class="quote-mark">“</span>
+            <p>Tenant’s Proportionate Share is amended to 6.00%…</p>
+            <span class="quote-page">Lease p. 1</span>
+          </div>
+        </article>
+        <article class="feature-card" data-reveal>
+          <span class="feature-icon">∑</span>
+          <h3>Deterministic math</h3>
+          <p>Decimal arithmetic, not model guessing. Caps, carryover, blended shares, and tie-outs are tested exactly.</p>
+        </article>
+        <article class="feature-card" data-reveal>
+          <span class="feature-icon">▤</span>
+          <h3>Side-by-side proof</h3>
+          <p>The lease clause and the bill line, highlighted together. Exact and fuzzy matches show confidence.</p>
+        </article>
+        <article class="feature-card" data-reveal>
+          <span class="feature-icon">✉</span>
+          <h3>Dispute package</h3>
+          <p>A formal, clause-cited notice with a summary table, legal notice, PDF export, and recovery timeline.</p>
+        </article>
+        <article class="feature-card" data-reveal>
+          <span class="feature-icon">▦</span>
+          <h3>Portfolio view</h3>
+          <p>Every store, every statement, every deadline. Benchmarks by landlord and recovery tracked in one place.</p>
+        </article>
+        <article class="feature-card feature-wide" data-reveal>
+          <span class="feature-icon">↧</span>
+          <h3>Corrections that re-audit</h3>
+          <p>Fix a misparsed line, add a missing charge, or delete a duplicate. The deterministic audit re-runs immediately and the workbook updates.</p>
+          <div class="feature-visual line-visual">
+            <div><span>Landscaping</span><span>$4,800</span></div>
+            <div><span>Resurfacing</span><span class="strike">$3,000</span></div>
+            <div class="line-edit"><span>Admin fee</span><span>$1,512</span><span class="edit-pill">edit</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="proof" class="section proof-section">
+      <div class="section-shell">
+        <div class="section-head">
+          <p class="eyebrow"><span class="index">04</span> The proof</p>
+          <h2 data-reveal>Click a finding. <em>See both sides.</em></h2>
+          <p class="section-lede" data-reveal>No separate spreadsheet to trust. The lease and the statement are rendered side by side, with the governing clause and the billed line highlighted.</p>
+        </div>
+        <div class="proof-mock" data-reveal>
+          <div class="proof-panel">
+            <div class="proof-head"><span class="proof-tag lease">Lease clause</span><span>riverview_lease_2022.pdf</span><span class="proof-pages">p. 1 / 3</span></div>
+            <div class="proof-doc">
+              <div class="doc-page">
+                <h4>COMMERCIAL LEASE AGREEMENT — RIVERVIEW COMMONS #22</h4>
+                <p>Effective Date: January 1, 2022</p>
+                <p>Section 2.1 Premises: <mark>1,800 RSF in Riverview Commons (45,000 RSF total).</mark></p>
+                <p>Section 2.2 Proportionate Share: Tenant’s Proportionate Share is fixed at 4.00% (1,800 / 45,000 RSF). Vacant anchor spaces shall NOT be excluded from the denominator.</p>
+                <p>Section 6.2 Controllable Expense Cap: … not increase by more than 6.00% per year on a cumulative basis.</p>
+              </div>
+            </div>
+          </div>
+          <div class="proof-panel">
+            <div class="proof-head"><span class="proof-tag bill">CAM statement</span><span>riverview_cam_2025.pdf</span><span class="proof-pages">p. 1 / 1</span></div>
+            <div class="proof-doc">
+              <div class="doc-page cam-page">
+                <h4>2025 YEAR-END CAM RECONCILIATION</h4>
+                <table>
+                  <thead><tr><th>Expense</th><th>Cat.</th><th>Pool</th><th>Share</th><th>Billed</th></tr></thead>
+                  <tbody>
+                    <tr><td>Common Area Landscaping</td><td>Controllable</td><td>$70,000</td><td>5.50%</td><td>$3,850</td></tr>
+                    <tr><td>Exterior Lighting</td><td>Controllable</td><td>$40,000</td><td>5.50%</td><td>$2,200</td></tr>
+                    <tr class="row-hot"><td>HVAC Chiller Replacement</td><td>Capital</td><td>$90,000</td><td>5.50%</td><td>$4,950</td></tr>
+                    <tr><td>County Property Taxes</td><td>Taxes</td><td>$100,000</td><td>5.50%</td><td>$5,500</td></tr>
+                    <tr><td>Management Fee</td><td>Admin</td><td>$5,500</td><td>5.50%</td><td>$302.50</td></tr>
+                  </tbody>
+                </table>
+                <div class="proof-finding"><span class="finding-dot"></span> Pro-rata mismatch: 5.50% billed vs 4.00% lease · <strong>$2,925</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section section-shell security-section">
+      <div class="security-copy">
+        <p class="eyebrow"><span class="index">05</span> Trust</p>
+        <h2 data-reveal>Citations, <em>not guesses.</em></h2>
+        <p class="section-lede" data-reveal>LeaseLens separates reading from arithmetic. AI helps find the clause; deterministic code decides the dollars; a human confirms the rules.</p>
+      </div>
+      <div class="security-grid">
+        <article class="security-card" data-reveal>
+          <span>01</span>
+          <h3>No LLM math</h3>
+          <p>Every calculation runs in Decimal. The model never decides an amount, a cap, or an overcharge.</p>
+        </article>
+        <article class="security-card" data-reveal>
+          <span>02</span>
+          <h3>Verification gate</h3>
+          <p>Audits require a confirmed rulebook. Dispute letters require every citation to be verified against the source PDF.</p>
+        </article>
+        <article class="security-card" data-reveal>
+          <span>03</span>
+          <h3>Your documents</h3>
+          <p>Organization-scoped access, authenticated file delivery, duplicate-upload detection, and admin audit logs.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="audience section-shell">
+      <div class="section-head">
+        <p class="eyebrow"><span class="index">06</span> Who it’s for</p>
+        <h2 data-reveal>Multi-unit tenants who pay <em>one CAM bill at a time.</em></h2>
+      </div>
+      <div class="audience-grid">
+        <div class="audience-card" data-reveal><span>Restaurants &amp; retail</span><p>Every location has a lease, a CAM statement, and a different landlord.</p></div>
+        <div class="audience-card" data-reveal><span>Operators</span><p>Finance and real-estate teams who need the same audit standard across the portfolio.</p></div>
+        <div class="audience-card" data-reveal><span>CPAs &amp; advisors</span><p>Client CAM reviews with a documented, citable workpaper for every finding.</p></div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-shell faq-section">
+      <div class="section-head">
+        <p class="eyebrow"><span class="index">07</span> FAQ</p>
+        <h2 data-reveal>Questions, <em>answered.</em></h2>
+      </div>
+      <div class="faq-list">
+        <details data-reveal>
+          <summary>What does LeaseLens audit?</summary>
+          <p>Annual CAM and operating-expense reconciliations: pro-rata share, controllable caps, administrative fees, excluded expenses, statement tie-outs, duplicate lines, credits, and dispute deadlines.</p>
+        </details>
+        <details data-reveal>
+          <summary>Does the AI do the math?</summary>
+          <p>No. AI helps read lease clauses. Every rule is citation-verified and human-confirmed. All money math runs in deterministic Decimal code.</p>
+        </details>
+        <details data-reveal>
+          <summary>What documents do I need?</summary>
+          <p>A base lease, any amendments, and the landlord’s annual CAM reconciliation. PDF, XLSX, and CSV are supported. Scanned PDFs use OCR.</p>
+        </details>
+        <details data-reveal>
+          <summary>Can I prove each finding?</summary>
+          <p>Yes. Each finding links to the lease clause and the bill line in a side-by-side viewer, with exact or fuzzy match confidence.</p>
+        </details>
+        <details data-reveal>
+          <summary>Is there a free demo?</summary>
+          <p>Yes. The demo is read-only and loads a complete three-store sample portfolio. No setup and no pricing.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="cta-section section-shell">
+      <div class="cta-card" data-reveal>
+        <div class="cta-orbit" aria-hidden="true"></div>
+        <p class="eyebrow">No pricing. No setup.</p>
+        <h2>See what the lease <em>actually allows.</em></h2>
+        <p>Open the read-only demo, or start with your own lease and CAM statement.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://app.hlenterprises.com.np/?demo=1" target="_blank" rel="noopener">Open the live demo <span class="arrow">↗</span></a>
+          <a class="btn btn-ghost" href="mailto:hello@hlenterprises.com.np?subject=LeaseLens">Talk to us</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer section-shell">
+    <div class="footer-brand">
+      <a class="brand" href="/" aria-label="LeaseLens home">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="20" cy="20" r="5" fill="currentColor"/>
+          <path d="M7 20h8M25 20h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span>LeaseLens</span>
+      </a>
+      <p>A product of <a href="https://hlenterprises.com.np">Hira Laxmi Enterprises</a>, Nepal.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#how">How it works</a>
+      <a href="#proof">Proof</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://app.hlenterprises.com.np">Open workspace</a>
+    </div>
+    <div class="footer-contact">
+      <a href="tel:+9779765976319">+977 9765976319</a>
+      <a href="mailto:hello@hlenterprises.com.np">hello@hlenterprises.com.np</a>
+    </div>
+    <div class="footer-legal">
+      <span>© <span data-year>2026</span> Hira Laxmi Enterprises</span>
+      <span>LeaseLens is software-assisted audit tooling, not legal advice.</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>

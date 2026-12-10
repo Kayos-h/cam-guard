@@ -81,6 +81,46 @@ def test_full_api_workflow_and_dispute_pdf_generation(tmp_path, monkeypatch) -> 
             stmt_id = audit_resp.json()["statement"]["id"]
             assert audit_resp.json()["summary"]["total_overcharge"] == "5661.00"
 
+            # 4b. Correct CAM line items, then restore the original totals
+            initial_detail = client.get(f"/statements/{stmt_id}/audit").json()
+            initial_count = len(initial_detail["line_items"])
+            added = client.post(
+                f"/statements/{stmt_id}/line-items",
+                json={
+                    "line_number": 99,
+                    "raw_description": "Reviewer Adjustment",
+                    "category": "controllable",
+                    "total_building_amount": "1000.00",
+                    "billed_share_pct": "0.0600",
+                    "tenant_billed_amount": "60.00",
+                    "page_number": 1,
+                },
+            )
+            assert added.status_code == 200, added.text
+            assert len(added.json()["line_items"]) == initial_count + 1
+            assert added.json()["summary"]["total_billed"] == "26772.00"
+            added_line = next(
+                line for line in added.json()["line_items"] if line["line_number"] == 99
+            )
+
+            patched_line = client.patch(
+                f"/statements/{stmt_id}/line-items/{added_line['id']}",
+                json={"raw_description": "Reviewer Adjustment (corrected)"},
+            )
+            assert patched_line.status_code == 200, patched_line.text
+            assert any(
+                line["raw_description"] == "Reviewer Adjustment (corrected)"
+                for line in patched_line.json()["line_items"]
+            )
+
+            deleted_line = client.delete(
+                f"/statements/{stmt_id}/line-items/{added_line['id']}"
+            )
+            assert deleted_line.status_code == 200, deleted_line.text
+            assert len(deleted_line.json()["line_items"]) == initial_count
+            assert deleted_line.json()["summary"]["total_billed"] == "26712.00"
+            assert deleted_line.json()["summary"]["total_overcharge"] == "5661.00"
+
             # 5. Document PDF serving & bounding-box highlight endpoint
             pdf_file_resp = client.get(f"/documents/{lease_doc_id}/file")
             assert pdf_file_resp.status_code == 200
@@ -99,6 +139,7 @@ def test_full_api_workflow_and_dispute_pdf_generation(tmp_path, monkeypatch) -> 
             dispute = disp_resp.json()
             assert dispute["total_claimed_overcharge"] == "5661.00"
             assert "Section 7.3" in dispute["letter_markdown"] or "5,661.00" in dispute["letter_markdown"]
+            assert "not legal advice" in dispute["letter_markdown"]
 
             disp_pdf = client.get(f"/disputes/{dispute['id']}/pdf")
             assert disp_pdf.status_code == 200
@@ -110,6 +151,67 @@ def test_full_api_workflow_and_dispute_pdf_generation(tmp_path, monkeypatch) -> 
             )
             assert patch_resp.status_code == 200
             assert patch_resp.json()["status"] == "credited"
+            assert len(patch_resp.json()["events"]) >= 3  # drafted + status + recovery
+
+            # 6b. Dispute timeline notes
+            events_resp = client.get(f"/disputes/{dispute['id']}/events")
+            assert events_resp.status_code == 200
+            assert any(event["event_type"] == "drafted" for event in events_resp.json())
+            note_resp = client.post(
+                f"/disputes/{dispute['id']}/events",
+                json={"event_type": "note", "message": "Called landlord AP; awaiting revised statement."},
+            )
+            assert note_resp.status_code == 201
+            assert note_resp.json()["event_type"] == "note"
+
+            # 6b2. Email delivery of the dispute letter (SMTP mocked)
+            sent_email: dict[str, object] = {}
+
+            def fake_send_email(to_email, subject, body, attachments=None):
+                sent_email["to"] = to_email
+                sent_email["subject"] = subject
+                sent_email["attachments"] = attachments or []
+
+            monkeypatch.setattr("app.api.disputes.smtp_configured", lambda: True)
+            monkeypatch.setattr("app.api.disputes.send_email", fake_send_email)
+            email_resp = client.post(
+                f"/disputes/{dispute['id']}/send",
+                json={"to_email": "landlord@example.com", "note": "Please review."},
+            )
+            assert email_resp.status_code == 200, email_resp.text
+            assert email_resp.json()["status"] == "sent"
+            assert sent_email["to"] == "landlord@example.com"
+            attachments = sent_email["attachments"]
+            assert attachments and attachments[0][1].startswith(b"%PDF")
+
+            # 6c. Excel audit workbook
+            workbook_resp = client.get(f"/statements/{stmt_id}/audit.xlsx")
+            assert workbook_resp.status_code == 200
+            assert workbook_resp.content.startswith(b"PK")
+
+            # 6d. Duplicate document upload is rejected
+            with fixtures.oakridge_lease.open("rb") as f:
+                duplicate_resp = client.post(
+                    f"/stores/{store_id}/documents",
+                    data={"doc_type": "base_lease"},
+                    files={"file": ("oakridge_lease_2023.pdf", f, "application/pdf")},
+                )
+            assert duplicate_resp.status_code == 409
+            assert duplicate_resp.json()["detail"]["code"] == "DUPLICATE_DOCUMENT"
+
+            # 6e. Landlord benchmarks and bulk re-audit
+            bench_resp = client.get(f"/portfolios/{portfolio_id}/benchmarks")
+            assert bench_resp.status_code == 200
+            assert bench_resp.json()["landlords"][0]["landlord_name"] == "Oakridge Retail LLC"
+            rerun_resp = client.post(f"/portfolios/{portfolio_id}/audits/rerun")
+            assert rerun_resp.status_code == 200
+            assert rerun_resp.json()["rerun_count"] == 1
+            assert rerun_resp.json()["failed_count"] == 0
+
+            # 6f. Audit log is recorded
+            audit_log_resp = client.get("/audit-log")
+            assert audit_log_resp.status_code == 200
+            assert len(audit_log_resp.json()) >= 1
 
             # 7. Portfolio Dashboard Aggregation
             dash_resp = client.get(f"/portfolios/{portfolio_id}/dashboard")

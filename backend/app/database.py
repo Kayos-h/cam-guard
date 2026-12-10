@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 from pathlib import Path
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -38,11 +38,67 @@ engine = _make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def _apply_additive_migrations(target_engine: Engine) -> None:
+    """Add nullable/defaulted columns introduced after the initial schema.
+
+    SQLite and Postgres both support additive ALTER TABLE statements. This keeps
+    existing local databases usable without requiring a full Alembic setup yet.
+    """
+    inspector = inspect(target_engine)
+    dialect = target_engine.dialect.name
+    bool_default = "0" if dialect == "sqlite" else "FALSE"
+    bool_true = "1" if dialect == "sqlite" else "TRUE"
+
+    columns: dict[str, list[tuple[str, str]]] = {
+        "users": [
+            ("email_verified", f"BOOLEAN NOT NULL DEFAULT {bool_true}"),
+            ("verification_token_hash", "VARCHAR(64)"),
+            ("verification_expires_at", "TIMESTAMP"),
+            ("reset_token_hash", "VARCHAR(64)"),
+            ("reset_expires_at", "TIMESTAMP"),
+        ],
+        "lease_rulebooks": [
+            ("is_verified", f"BOOLEAN NOT NULL DEFAULT {bool_default}"),
+            ("verification_override", f"BOOLEAN NOT NULL DEFAULT {bool_default}"),
+            ("extraction_mode", "VARCHAR(32) NOT NULL DEFAULT 'unknown'"),
+            ("llm_model", "VARCHAR(200)"),
+            ("prompt_version", "VARCHAR(80)"),
+            ("citation_checks_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("extraction_warnings_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ],
+        "portfolios": [
+            ("organization_id", "INTEGER"),
+        ],
+        "documents": [
+            ("file_hash", "VARCHAR(64)"),
+        ],
+        "cam_statements": [
+            ("printed_tenant_total", "NUMERIC(14, 2)"),
+            ("controllable_total", "NUMERIC(14, 2)"),
+            ("cap_limit_amount", "NUMERIC(14, 2)"),
+            ("weighted_pro_rata_pct", "NUMERIC(8, 5)"),
+            ("ingestion_warnings_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("audit_warnings_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ],
+    }
+
+    for table, table_columns in columns.items():
+        if not inspector.has_table(table):
+            continue
+        existing = {column["name"] for column in inspector.get_columns(table)}
+        with target_engine.begin() as conn:
+            for name, ddl in table_columns:
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
 def init_db(target_engine: Engine | None = None) -> None:
-    """Create all tables registered on Base metadata."""
+    """Create all tables registered on Base metadata and apply additive migrations."""
     import app.models.entities  # noqa: F401
 
-    Base.metadata.create_all(bind=target_engine or engine)
+    eng = target_engine or engine
+    Base.metadata.create_all(bind=eng)
+    _apply_additive_migrations(eng)
 
 
 def get_db() -> Generator[Session, None, None]:
