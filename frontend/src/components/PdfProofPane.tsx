@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { ChevronLeft, ChevronRight, Columns2, FileText, Highlighter, Maximize2 } from "lucide-react";
 import type { DocumentRecord, NormalizedRect } from "@/lib/types";
 import { api } from "@/lib/api";
@@ -31,9 +31,12 @@ function SinglePdfCanvas({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
   const pdfUrlRef = useRef<string | null>(null);
+  const renderTaskRef = useRef<RenderTask | null>(null);
+  const renderIdRef = useRef<number>(0);
   const [numPages, setNumPages] = useState<number>(1);
   const [pdfReady, setPdfReady] = useState<number>(0);
   const [viewportWidth, setViewportWidth] = useState<number>(0);
+  const [pageRendered, setPageRendered] = useState<boolean>(false);
   const [rects, setRects] = useState<NormalizedRect[]>([]);
   const [matchConfidence, setMatchConfidence] = useState<number>(0);
   const [matchMethod, setMatchMethod] = useState<string>("none");
@@ -105,7 +108,11 @@ function SinglePdfCanvas({
     if (!element) return;
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? element.clientWidth;
-      if (width > 0) setViewportWidth(width);
+      if (width > 0) {
+        setViewportWidth((previous) =>
+          Math.abs(previous - width) < 2 ? previous : width
+        );
+      }
     });
     observer.observe(element);
     setViewportWidth(element.clientWidth);
@@ -113,7 +120,12 @@ function SinglePdfCanvas({
   }, []);
 
   useEffect(() => {
+    const renderId = ++renderIdRef.current;
     let cancelled = false;
+    renderTaskRef.current?.cancel();
+    renderTaskRef.current = null;
+    setPageRendered(false);
+
     async function renderPage() {
       const pdf = pdfRef.current;
       if (!pdf) return;
@@ -122,7 +134,7 @@ function SinglePdfCanvas({
       try {
         const safePage = Math.min(Math.max(1, pageNumber), pdf.numPages);
         const page = await pdf.getPage(safePage);
-        if (cancelled) return;
+        if (cancelled || renderId !== renderIdRef.current) return;
 
         const baseViewport = page.getViewport({ scale: 1 });
         const availableWidth =
@@ -141,23 +153,30 @@ function SinglePdfCanvas({
         canvas.style.height = `${viewport.height}px`;
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        const task = page.render({ canvasContext: ctx, viewport });
+        renderTaskRef.current = task;
+        await task.promise;
+        if (cancelled || renderId !== renderIdRef.current) return;
+        setPageRendered(true);
       } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to render PDF");
-        }
+        if (cancelled || renderId !== renderIdRef.current) return;
+        const name = err instanceof Error ? err.name : "";
+        if (name === "RenderingCancelledException") return;
+        setError(err instanceof Error ? err.message : "Failed to render PDF");
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && renderId === renderIdRef.current) setLoading(false);
       }
     }
     renderPage();
     return () => {
       cancelled = true;
+      renderTaskRef.current?.cancel();
     };
   }, [pageNumber, pdfReady, viewportWidth]);
 
   useEffect(() => {
     let cancelled = false;
+    setRects([]);
     async function fetchHighlights() {
       if (!selectedDocId || !highlightQuote || highlightQuote.trim().length < 3) {
         setRects([]);
@@ -283,7 +302,8 @@ function SinglePdfCanvas({
               </div>
             )}
             <canvas ref={canvasRef} className="block rounded-sm bg-white" />
-            {rects.map((r, idx) => (
+            {pageRendered &&
+              rects.map((r, idx) => (
               <div
                 key={idx}
                 style={{

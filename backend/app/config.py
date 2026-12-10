@@ -5,7 +5,12 @@ from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-BASE_DIR = Path(__file__).resolve().parents[2]
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+_REPO_ROOT = _BACKEND_DIR.parent
+# Local repo layout is <repo>/backend/app/config.py, while the Docker image
+# copies backend/ directly into /app. Resolve both without writing outside the
+# mounted data volume.
+BASE_DIR = _REPO_ROOT if (_REPO_ROOT / "backend").exists() else _BACKEND_DIR
 DEFAULT_GGUF_PATH = (
     Path.home()
     / ".cache"

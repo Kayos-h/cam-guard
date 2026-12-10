@@ -19,6 +19,8 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://camguard:camguard@db:5432/camguard
+      UPLOAD_DIR: /app/data/uploads
+      EXPORT_DIR: /app/data/exports
       AUTH_ENABLED: "true"
       AUTH_SECRET: ${AUTH_SECRET:-change-this-to-a-long-random-value-please}
       AUTH_TOKEN_MINUTES: ${AUTH_TOKEN_MINUTES:-1440}
