@@ -80,9 +80,9 @@ cd backend
 
 ## Live sites
 
-- **LeaseLens product site:** https://leaselens.hlenterprises.com.np
-- **Hira Laxmi Enterprises site:** https://hlenterprises.com.np
-- **LeaseLens app:** https://app.hlenterprises.com.np
+- **LeaseLens product site:** https://leaselens.hlenterprises.com.np (Cloudflare Worker)
+- **Hira Laxmi Enterprises site:** https://hlenterprises.com.np (GitHub Pages)
+- **LeaseLens app:** https://app.hlenterprises.com.np (Docker + Cloudflare Tunnel)
 - **One-click read-only demo:** https://app.hlenterprises.com.np/?demo=1
 
 Static site source lives in [`sites/`](sites/). See [`sites/README.md`](sites/README.md) for the

@@ -4,13 +4,11 @@ Two static sites live here:
 
 | Site | Folder | Live URL | Host |
 |---|---|---|---|
-| LeaseLens | `leaselens/` | https://leaselens.hlenterprises.com.np | Cloudflare Tunnel → `landing` nginx container |
+| LeaseLens | `leaselens/` | https://leaselens.hlenterprises.com.np | Cloudflare Worker `leaselens-site` |
 | Hira Laxmi Enterprises | `hlenterprises/` | https://hlenterprises.com.np | GitHub Pages (`Kayos-h/hlenterprises-site`) |
 
-The LeaseLens GitHub Pages repo (`Kayos-h/leaselens-site`) is also built and ready. Its custom-domain
-certificate was still pending, so the live LeaseLens site is served through the existing Cloudflare
-Tunnel as an immediate HTTPS fallback. Switch DNS back to `kayos-h.github.io` once GitHub issues the
-certificate if you prefer GitHub Pages hosting.
+The LeaseLens Worker serves the static files committed to `Kayos-h/leaselens-site` through GitHub
+raw. It is independent of the local Docker machine. See `cloudflare/README.md` for the deployment.
 
 ## Local preview
 
