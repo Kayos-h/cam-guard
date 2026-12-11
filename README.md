@@ -170,6 +170,7 @@ Copy `.env.example` to `.env` and adjust as needed:
 
 ## Operations
 
+- [Put the app on the web (VPS + Cloudflare Tunnel)](docs/VPS_DEPLOY.md)
 - [Data retention policy](docs/DATA_RETENTION.md)
 - [Backup and restore](docs/BACKUP.md)
 - `scripts/backup.py` — SQLite/Postgres + uploaded-file snapshot
