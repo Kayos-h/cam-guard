@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hira Laxmi Enterprises — Software, automation and digital products in Nepal</title>
-  <meta name="description" content="Hira Laxmi Enterprises builds useful websites, custom business software and automation for local companies in Nepal and South Asia. Products include Khata Sathi and LeaseLens." />
+  <title>Hira Laxmi Enterprises — Websites, software, and automation in Nepal</title>
+  <meta name="description" content="Hira Laxmi Enterprises builds clear websites, billing and record software, and workflow automation for businesses in Nepal. Products include Khata Sathi and LeaseLens." />
   <link rel="canonical" href="https://hlenterprises.com.np/" />
   <meta name="theme-color" content="#f2ede2" />
   <meta name="robots" content="index,follow,max-image-preview:large" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Hira Laxmi Enterprises" />
-  <meta property="og:title" content="Hira Laxmi Enterprises — Better systems for the work behind business" />
-  <meta property="og:description" content="Websites, business software, automation and digital products shaped around how local teams actually work." />
+  <meta property="og:title" content="Hira Laxmi Enterprises — Websites, software, and automation" />
+  <meta property="og:description" content="Practical websites, business software, and automation for shops, clinics, offices, and multi-branch teams in Nepal. Products: Khata Sathi and LeaseLens." />
   <meta property="og:url" content="https://hlenterprises.com.np/" />
   <meta property="og:image" content="https://hlenterprises.com.np/assets/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Hira Laxmi Enterprises — Software for the work behind business" />
-  <meta name="twitter:description" content="Websites, custom software, automation and digital products from Nepal." />
+  <meta name="twitter:title" content="Hira Laxmi Enterprises — Websites, software, and automation" />
+  <meta name="twitter:description" content="Websites, business software, and automation for businesses in Nepal. Products: Khata Sathi and LeaseLens." />
   <meta name="twitter:image" content="https://hlenterprises.com.np/assets/og.png" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,14 +33,16 @@
         "@type": "Organization",
         "name": "Hira Laxmi Enterprises",
         "url": "https://hlenterprises.com.np/",
-        "description": "Independent software company in Nepal building websites, custom business software, automation and digital products.",
+        "description": "Independent software company in Nepal building websites, custom business software, workflow automation, and ready-made products for local businesses.",
         "telephone": "+977-9765976319",
         "email": "hello@hlenterprises.com.np",
         "address": { "@type": "PostalAddress", "addressCountry": "NP" },
         "makesOffer": [
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Web design and development" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Company and product websites" } },
           { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Custom business software" } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Workflow automation" } }
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Workflow automation" } },
+          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Khata Sathi" } },
+          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "LeaseLens" } }
         ]
       },
       {
@@ -48,13 +50,23 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What kind of software does Hira Laxmi Enterprises build?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Websites, custom business tools, internal dashboards, billing and records systems, and workflow automation shaped around real day-to-day operations." }
+            "name": "What does Hira Laxmi Enterprises build?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Company and product websites, custom business software for billing and records, and workflow automation that connects forms, reminders, and reports." }
+          },
+          {
+            "@type": "Question",
+            "name": "Who do you work with?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Shops, clinics, offices, and multi-branch businesses in Nepal that need clearer records and simpler daily work." }
           },
           {
             "@type": "Question",
             "name": "What products does Hira Laxmi make?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Khata Sathi, a daily billing and credit record for neighbourhood shops, and LeaseLens, a tenant-side CAM and commercial lease audit platform." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Khata Sathi, for shop billing, customer credit, payments, inventory, and daily cash; and LeaseLens, for commercial lease and CAM charge audits." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does a project work?",
+            "acceptedAnswer": { "@type": "Answer", "text": "We start with a short call, agree on the simplest useful scope, build in small stages, test with your team, and support the tool after launch." }
           }
         ]
       }
@@ -64,23 +76,22 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cursor-glow" aria-hidden="true"></div>
 
   <header class="site-header" data-header>
     <a class="brand" href="/" aria-label="Hira Laxmi Enterprises home">
       <span class="brand-mark" aria-hidden="true">HL</span>
       <span class="brand-text">Hira Laxmi <em>Enterprises</em></span>
     </a>
-    <nav class="nav" data-nav aria-label="Primary">
+    <nav class="nav" id="primary-nav" data-nav aria-label="Primary">
       <a href="#make">What we make</a>
       <a href="#products">Products</a>
+      <a href="#outcomes">What you get</a>
       <a href="#process">How we work</a>
-      <a href="#contact">Talk with us</a>
+      <a href="#contact">Contact</a>
     </nav>
     <div class="header-actions">
       <a class="btn btn-small btn-dark" href="#contact">Start a conversation</a>
-      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-menu-toggle>
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav" data-menu-toggle>
         <span></span><span></span>
       </button>
     </div>
@@ -88,74 +99,69 @@
 
   <main id="main">
     <section class="hero section-shell">
-      <div class="hero-top">
-        <p class="eyebrow" data-hero><span class="dot"></span> Independent software company · Nepal</p>
-        <p class="hero-side" data-hero>Working with businesses across South Asia</p>
-      </div>
-      <h1 data-hero>
-        Better systems for
-        <span class="line"><em>the work</em> behind</span>
-        <span class="line">your business.</span>
+      <p class="eyebrow">Independent software company · Nepal</p>
+      <h1>
+        Websites, software,
+        <span class="line">and automation that help</span>
+        <span class="line">your business <em>run better.</em></span>
       </h1>
       <div class="hero-bottom">
-        <p class="lede" data-hero>We make websites, business software and automation that help local teams spend less time chasing records — and more time doing the work.</p>
-        <div class="hero-actions" data-hero>
-          <a class="btn btn-dark" href="#make">See what we make <span class="arrow">↘</span></a>
-          <a class="btn btn-line" href="tel:+9779765976319">Or call +977 9765976319</a>
+        <p class="lede">We build practical digital tools for businesses in Nepal: clear websites, software for billing and records, and automation that reduces manual work. You get something your team can use — not a long proposal.</p>
+        <div class="hero-actions">
+          <a class="btn btn-dark" href="#make">See what we make <span class="arrow">↓</span></a>
+          <a class="btn btn-line" href="#contact">Talk about your project</a>
         </div>
       </div>
-      <div class="hero-band" data-hero>
-        <span>WEB DESIGN &amp; DEVELOPMENT</span><i></i>
-        <span>CUSTOM SOFTWARE</span><i></i>
-        <span>WORKFLOW AUTOMATION</span><i></i>
-        <span>DIGITAL PRODUCTS</span>
-      </div>
-    </section>
-
-    <section class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        <span>Less copy-paste</span><span>·</span><span>Clearer records</span><span>·</span><span>Fewer missed steps</span><span>·</span>
-        <span>Software that fits the work</span><span>·</span><span>Less copy-paste</span><span>·</span><span>Clearer records</span><span>·</span>
-        <span>Fewer missed steps</span><span>·</span><span>Software that fits the work</span><span>·</span>
-      </div>
+      <ul class="hero-points">
+        <li><strong>Who it is for</strong><span>Shops, clinics, offices, and multi-branch teams in Nepal.</span></li>
+        <li><strong>What you get</strong><span>A website, a working system, or a simpler daily process.</span></li>
+        <li><strong>How we work</strong><span>Start small, test with your team, and keep improving.</span></li>
+      </ul>
     </section>
 
     <section id="make" class="section section-shell">
       <div class="section-head">
         <p class="eyebrow"><span class="index">01</span> What we make</p>
-        <h2 data-reveal>Digital tools with <em>a job to do.</em></h2>
-        <p class="section-lede" data-reveal>We start with the work that takes too long, gets repeated or gets hard to keep track of. Then we build a tool that fits it.</p>
+        <h2>Digital tools with <em>a job to do.</em></h2>
+        <p class="section-lede">We start with the work that takes too long or is hard to keep track of. Then we build the simplest tool that fixes it — and tell you clearly what you will get.</p>
       </div>
       <div class="make-grid">
-        <article class="make-card make-large" data-reveal>
+        <article class="make-card make-large">
           <span class="make-num">01</span>
           <div>
-            <h3>Websites that earn trust</h3>
-            <p>Company and product websites that explain what you do and make it easy to get in touch. Fast, readable, and built to last.</p>
+            <h3>Company &amp; product websites</h3>
+            <p>A fast, clear website that explains what you sell, shows how customers can contact you, and works on phones. You get a site you can share with customers and update as your business changes.</p>
+            <a class="text-link" href="#contact">Ask about a website <span aria-hidden="true">→</span></a>
           </div>
-          <span class="make-tag">WEB DESIGN &amp; DEVELOPMENT</span>
+          <span class="make-tag">WEBSITES</span>
           <div class="make-visual browser-visual" aria-hidden="true">
             <div class="browser-bar"><i></i><i></i><span>yourcompany.com.np</span></div>
             <div class="browser-body"><strong>Clear. Fast. Yours.</strong><span></span><span></span><span class="short"></span></div>
           </div>
         </article>
-        <article class="make-card" data-reveal>
+        <article class="make-card">
           <span class="make-num">02</span>
-          <h3>Business software that fits</h3>
-          <p>Practical tools for billing, inventory, customer records, internal dashboards and reporting.</p>
+          <h3>Custom business software</h3>
+          <p>One place for billing, customer credit (khata), inventory, customer records, and daily cash. You get software built around how your team already works, not a generic system that adds steps.</p>
           <span class="make-tag">CUSTOM SOFTWARE</span>
         </article>
-        <article class="make-card" data-reveal>
+        <article class="make-card">
           <span class="make-num">03</span>
-          <h3>Automation for the everyday</h3>
-          <p>Connect forms, records, reminders and reports to reduce copy-paste work and missed steps.</p>
-          <span class="make-tag">WORKFLOW AUTOMATION</span>
+          <h3>Workflow automation</h3>
+          <p>We connect forms, records, reminders, and reports so information is entered once and used everywhere. You get fewer manual steps, fewer missed follow-ups, and cleaner records.</p>
+          <span class="make-tag">AUTOMATION</span>
         </article>
-        <article class="make-card make-wide" data-reveal>
+        <article class="make-card make-wide">
           <span class="make-num">04</span>
-          <h3>Products shaped by local work</h3>
-          <p>Software that respects how local businesses communicate, sell and keep their books.</p>
-          <span class="make-tag">DIGITAL PRODUCTS</span>
+          <div>
+            <h3>Ready-made products</h3>
+            <p>Khata Sathi for shop billing, customer credit, payments, inventory, and daily cash. LeaseLens for commercial lease and CAM charge audits. You can start using either product without a custom build.</p>
+            <div class="make-links">
+              <a class="text-link" href="#products">See Khata Sathi <span aria-hidden="true">→</span></a>
+              <a class="text-link" href="#products">See LeaseLens <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+          <span class="make-tag">READY-MADE PRODUCTS</span>
           <div class="make-visual ledger-visual" aria-hidden="true">
             <div><span>Sales</span><span>Rs 4,250</span></div>
             <div><span>Credit</span><span>Rs 1,100</span></div>
@@ -169,58 +175,63 @@
       <div class="section-shell">
         <div class="section-head">
           <p class="eyebrow"><span class="index">02</span> Products</p>
-          <h2 data-reveal>Made here. <em>Used daily.</em></h2>
+          <h2>Our own products, <em>ready to use.</em></h2>
+          <p class="section-lede">These are products we build and support ourselves. Each one solves a specific daily job: running a shop’s records or checking commercial lease charges.</p>
         </div>
         <div class="product-grid">
-          <a class="product-card product-khata" href="https://kathasathi.hlenterprises.com.np" data-reveal>
+          <a class="product-card product-khata" href="https://kathasathi.hlenterprises.com.np">
             <div class="product-top"><span class="product-kicker">Khata Sathi</span><span class="product-arrow">↗</span></div>
-            <h3>A clearer khata,<br /><em>day after day.</em></h3>
-            <p>Billing, customer credit, payments, inventory and daily cash tracking — together in one record for the neighbourhood shop.</p>
-            <div class="ledger-lines" aria-hidden="true">
-              <span></span><span></span><span></span>
-            </div>
-            <span class="product-url">kathasathi.hlenterprises.com.np</span>
+            <h3>Billing, credit, and daily cash for local shops.</h3>
+            <p>Khata Sathi records sales, customer credit (khata), payments, inventory, and daily cash in one place. Built for neighbourhood shops that want clear records without complicated accounting software.</p>
+            <ul class="product-list">
+              <li>Sales and customer credit</li>
+              <li>Payments and outstanding balances</li>
+              <li>Inventory and daily cash summary</li>
+            </ul>
+            <span class="product-url">Open Khata Sathi ↗</span>
           </a>
-          <a class="product-card product-lens" href="https://leaselens.hlenterprises.com.np" data-reveal>
+          <a class="product-card product-lens" href="https://leaselens.hlenterprises.com.np">
             <div class="product-top"><span class="product-kicker">LeaseLens</span><span class="product-arrow">↗</span></div>
-            <h3>Every CAM charge,<br /><em>proven.</em></h3>
-            <p>Tenant-side CAM and commercial lease audit software. Clause-cited findings, deterministic math, and dispute letters for multi-unit operators.</p>
-            <div class="lens-lines" aria-hidden="true">
-              <span class="lens-ring"></span><span class="lens-mark"></span>
-            </div>
-            <span class="product-url">leaselens.hlenterprises.com.np</span>
+            <h3>Commercial lease and CAM charge audits.</h3>
+            <p>LeaseLens checks commercial lease and CAM charges against the lease, shows clause-cited findings, and helps prepare dispute letters. Built for tenants and teams managing multiple properties.</p>
+            <ul class="product-list">
+              <li>Clause-cited findings</li>
+              <li>Clear, repeatable calculations</li>
+              <li>Dispute letter drafts</li>
+            </ul>
+            <span class="product-url">Open LeaseLens ↗</span>
           </a>
         </div>
       </div>
     </section>
 
-    <section class="section section-shell work-section">
+    <section id="outcomes" class="section section-shell">
       <div class="section-head">
-        <p class="eyebrow"><span class="index">03</span> The work, made clear</p>
-        <h2 data-reveal>Paper, routine, people. <em>One clear system.</em></h2>
+        <p class="eyebrow"><span class="index">03</span> What you get</p>
+        <h2>A working result,<br /><em>not a long proposal.</em></h2>
+        <p class="section-lede">Every project ends with something your team can use the next day. Here is what that looks like in practice.</p>
       </div>
-      <div class="work-grid">
-        <article class="work-card" data-reveal>
-          <span class="work-index">HL / 01</span>
-          <h3>Records</h3>
-          <p>Paper &amp; forms → one organised place.</p>
-          <div class="work-meter"><span style="--w: 82%"></span></div>
+      <div class="outcome-grid">
+        <article class="outcome-card">
+          <span class="outcome-num">01</span>
+          <h3>A live website</h3>
+          <p>A clear site that explains your business and makes it easy for customers to call, message, or visit.</p>
         </article>
-        <article class="work-card" data-reveal>
-          <span class="work-index">HL / 02</span>
-          <h3>Routine</h3>
-          <p>Repeated tasks → connected workflows.</p>
-          <div class="work-meter"><span style="--w: 68%"></span></div>
+        <article class="outcome-card">
+          <span class="outcome-num">02</span>
+          <h3>One place for records</h3>
+          <p>Billing, customer credit, inventory, and payments together instead of scattered notebooks and spreadsheets.</p>
         </article>
-        <article class="work-card" data-reveal>
-          <span class="work-index">HL / 03</span>
-          <h3>People</h3>
-          <p>Customer details → next steps in view.</p>
-          <div class="work-meter"><span style="--w: 76%"></span></div>
+        <article class="outcome-card">
+          <span class="outcome-num">03</span>
+          <h3>Fewer manual steps</h3>
+          <p>Information is entered once and passed to the next step automatically, so fewer details get missed.</p>
         </article>
-      </div>
-      <div class="work-quote" data-reveal>
-        <p>“Useful software should feel <em>natural to use.</em> Clear to learn. Built around real work. Made to keep improving.”</p>
+        <article class="outcome-card">
+          <span class="outcome-num">04</span>
+          <h3>Reports you can check</h3>
+          <p>Daily and monthly totals that match your records and are easy to review when you need them.</p>
+        </article>
       </div>
     </section>
 
@@ -228,61 +239,48 @@
       <div class="section-shell">
         <div class="section-head">
           <p class="eyebrow"><span class="index">04</span> How we work</p>
-          <h2 data-reveal>First understand the work. <em>Then make it easier.</em></h2>
+          <h2>First understand the work. <em>Then make it easier.</em></h2>
+          <p class="section-lede">No long discovery phase and no surprise scope. Four simple steps from the first call to daily use.</p>
         </div>
-      </div>
-      <div class="process-pin" data-process-pin>
-        <div class="process-steps">
-          <article class="process-step is-active" data-process="0">
+        <div class="process-grid">
+          <article class="process-step">
             <span class="step-num">01</span>
             <h3>Listen closely</h3>
-            <p>Understand where time goes, where mistakes happen and what the team actually needs.</p>
+            <p>We look at how your team works today, where time is lost, and which records are hard to keep.</p>
           </article>
-          <article class="process-step" data-process="1">
+          <article class="process-step">
             <span class="step-num">02</span>
             <h3>Make the path simple</h3>
-            <p>Design a clear workflow before adding features, so the useful parts stay easy to find.</p>
+            <p>We agree on the simplest workflow and show you what you will get before building.</p>
           </article>
-          <article class="process-step" data-process="2">
+          <article class="process-step">
             <span class="step-num">03</span>
             <h3>Build, learn, refine</h3>
-            <p>Ship practical software and keep improving it with the people who use it.</p>
+            <p>We build in small stages, test with the people who will use it, and fix what does not work.</p>
           </article>
-          <article class="process-step" data-process="3">
+          <article class="process-step">
             <span class="step-num">04</span>
             <h3>Keep it useful</h3>
-            <p>Support, train and iterate. Software is a relationship, not a handover.</p>
+            <p>We train your team, answer questions, and improve the tool as your business changes.</p>
           </article>
         </div>
-        <div class="process-visual">
-          <div class="process-panel is-active" data-process-panel="0">
-            <div class="note-card"><span>LISTEN</span><p>Where does the day disappear?</p><i></i><i></i><i></i></div>
-          </div>
-          <div class="process-panel" data-process-panel="1">
-            <div class="flow-card"><span>DESIGN</span><div class="flow-row"><b>Form</b><i>→</i><b>Record</b><i>→</i><b>Report</b></div></div>
-          </div>
-          <div class="process-panel" data-process-panel="2">
-            <div class="build-card"><span>BUILD</span><div class="build-lines"><i></i><i></i><i></i><i></i></div><em>shipped</em></div>
-          </div>
-          <div class="process-panel" data-process-panel="3">
-            <div class="loop-card"><span>IMPROVE</span><div class="loop"></div><p>with the people who use it</p></div>
-          </div>
-        </div>
+        <p class="process-note">Most projects start with a short call. We tell you what is realistic, what it costs, and how long it will take.</p>
       </div>
     </section>
 
-    <section class="section section-shell about-section">
+    <section id="about" class="section section-shell about-section">
       <div class="about-grid">
         <div>
           <p class="eyebrow"><span class="index">05</span> About</p>
-          <h2 data-reveal>Software, made with care <em>in Nepal.</em></h2>
+          <h2>Practical software, <em>built in Nepal.</em></h2>
+          <p class="about-lede">We build for shops, clinics, offices, and teams that need clearer records and simpler daily work.</p>
         </div>
-        <div class="about-copy" data-reveal>
-          <p>Hira Laxmi Enterprises is an independent software company. We work with local businesses that need better systems — not more software.</p>
-          <p>Our products and client work share one belief: the best tool is the one the team actually uses. That means listening first, designing the path before the features, and staying close after launch.</p>
+        <div class="about-copy">
+          <p>Hira Laxmi Enterprises is an independent software company based in Nepal. We build websites, business software, and automation for local businesses.</p>
+          <p>Our own products are Khata Sathi, for shop billing and credit records, and LeaseLens, for commercial lease and CAM audits. We work in small steps: understand the work, build the simplest useful version, and stay available after launch.</p>
           <div class="about-facts">
             <div><span>Based in</span><strong>Nepal</strong></div>
-            <div><span>Working across</span><strong>South Asia</strong></div>
+            <div><span>Works with</span><strong>Shops, clinics, offices, multi-branch teams</strong></div>
             <div><span>Products</span><strong>Khata Sathi · LeaseLens</strong></div>
           </div>
         </div>
@@ -290,11 +288,11 @@
     </section>
 
     <section id="contact" class="section contact-section">
-      <div class="section-shell contact-card" data-reveal>
+      <div class="section-shell contact-card">
         <div>
           <p class="eyebrow">Start a conversation</p>
-          <h2>Tell us what slows <em>your work down.</em></h2>
-          <p>We build websites, business tools and automation around real day-to-day operations.</p>
+          <h2>Tell us what you want to make easier.</h2>
+          <p>Tell us about your business and the work that takes too long. We will reply with a clear next step, a realistic timeline, and a price range.</p>
         </div>
         <div class="contact-actions">
           <a class="btn btn-dark" href="mailto:hello@hlenterprises.com.np?subject=Project%20conversation">Email us</a>
@@ -310,11 +308,12 @@
         <span class="brand-mark" aria-hidden="true">HL</span>
         <span class="brand-text">Hira Laxmi <em>Enterprises</em></span>
       </a>
-      <p>Useful software, made with care in Nepal.</p>
+      <p>Websites, business software, and automation for businesses in Nepal.</p>
     </div>
     <div class="footer-links">
       <a href="#make">What we make</a>
       <a href="#products">Products</a>
+      <a href="#outcomes">What you get</a>
       <a href="#process">How we work</a>
       <a href="https://kathasathi.hlenterprises.com.np">Khata Sathi</a>
       <a href="https://leaselens.hlenterprises.com.np">LeaseLens</a>
@@ -325,12 +324,10 @@
     </div>
     <div class="footer-legal">
       <span>© <span data-year>2026</span> Hira Laxmi Enterprises · Nepal</span>
-      <span>Software · Automation · Digital products</span>
+      <span>Websites · Software · Automation</span>
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>
