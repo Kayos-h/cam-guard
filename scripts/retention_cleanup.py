@@ -45,6 +45,15 @@ def main() -> int:
         print("--days must be at least 1", file=sys.stderr)
         return 2
 
+    if settings.storage_backend != "local":
+        print(
+            "Retention cleanup only operates on the local storage backend. "
+            "Vercel Blob objects are removed through the portfolio/store delete APIs "
+            "or a Blob lifecycle policy.",
+            file=sys.stderr,
+        )
+        return 2
+
     cutoff = time.time() - args.days * 86400
     db = SessionLocal()
     try:

@@ -11,11 +11,12 @@ from app.schemas.audit import AuditFindingRead, AuditSeverity, AuditSummaryRead
 
 @dataclass(frozen=True)
 class GeneratedDisputePackage:
-    """Generated dispute letter content and exported file path."""
+    """Generated dispute letter content, file path, or in-memory payload."""
 
     total_claimed_overcharge: Decimal
     letter_markdown: str
-    pdf_path: Path | None
+    pdf_path: Path | None = None
+    pdf_bytes: bytes | None = None
 
 
 def build_dispute_markdown(
@@ -110,11 +111,16 @@ def build_dispute_markdown(
     return "\n".join(lines)
 
 
-def export_dispute_pdf(letter_markdown: str, output_pdf_path: str | Path) -> Path:
-    """Render the dispute letter text into a clean multi-page PDF."""
+def export_dispute_pdf(markdown: str, output_pdf_path: str | Path) -> Path:
+    """Render the dispute letter text into a clean multi-page PDF on disk."""
     path = Path(output_pdf_path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(render_dispute_pdf(markdown))
+    return path
 
+
+def render_dispute_pdf(letter_markdown: str) -> bytes:
+    """Render the dispute letter to PDF bytes (used for blob storage and email)."""
     # Clean markdown syntax lightly for readable PDF layout
     plain_lines: list[str] = []
     for raw_line in letter_markdown.splitlines():
@@ -164,9 +170,9 @@ def export_dispute_pdf(letter_markdown: str, output_pdf_path: str | Path) -> Pat
         page.insert_textbox(rect, line, fontsize=fontsize, fontname="helv", lineheight=1.3)
         y += box_h
 
-    doc.save(path)
+    data = doc.tobytes()
     doc.close()
-    return path
+    return data
 
 
 def generate_dispute_package(
@@ -188,13 +194,17 @@ def generate_dispute_package(
         audit_deadline_date=audit_deadline_date,
     )
     pdf_path: Path | None = None
+    pdf_bytes: bytes | None = None
     if export_dir is not None:
         pdf_path = export_dispute_pdf(
             md,
             Path(export_dir) / f"dispute_store_{audit_summary.store_id}_stmt_{audit_summary.statement_id}.pdf",
         )
+    else:
+        pdf_bytes = render_dispute_pdf(md)
     return GeneratedDisputePackage(
         total_claimed_overcharge=audit_summary.total_overcharge,
         letter_markdown=md,
         pdf_path=pdf_path,
+        pdf_bytes=pdf_bytes,
     )

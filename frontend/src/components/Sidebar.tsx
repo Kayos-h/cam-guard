@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { AuthUser, LlmStatus, Portfolio, StoreDashboardSummary } from "@/lib/types";
 import { formatMoney } from "@/lib/api";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface SidebarProps {
   portfolios: Portfolio[];
@@ -43,16 +44,17 @@ export function Sidebar({
   onLogout,
 }: SidebarProps) {
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-700">
+    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-surface text-slate-700">
       {/* Brand Header */}
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-4">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-white">
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-strong text-white">
           <ShieldCheck className="h-4 w-4" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <span className="text-sm font-semibold tracking-tight text-slate-900">LeaseLens</span>
           <p className="text-[11px] text-slate-500">Lease Audit &amp; Recovery</p>
         </div>
+        <ThemeToggle />
       </div>
 
       {/* Portfolio Selector */}
@@ -73,7 +75,7 @@ export function Sidebar({
           <select
             value={selectedPortfolioId ?? ""}
             onChange={(e) => onSelectPortfolio(Number(e.target.value))}
-            className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-slate-900"
+            className="w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-slate-900"
           >
             {portfolios.map((p) => (
               <option key={p.id} value={p.id}>
@@ -158,7 +160,7 @@ export function Sidebar({
               <button
                 onClick={onLogout}
                 title="Sign out"
-                className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-rose-600"
+                className="rounded-md p-1 text-slate-400 transition hover:bg-surface hover:text-rose-600"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -170,7 +172,7 @@ export function Sidebar({
           <button
             onClick={onLoadDemo}
             disabled={seedingDemo}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
             <Database className="h-3.5 w-3.5 text-slate-500" />
             {seedingDemo ? "Loading Sample..." : "Load Sample Portfolio"}
@@ -179,10 +181,15 @@ export function Sidebar({
 
         <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
           <span>Engine</span>
-          <span className="font-mono text-[10px] text-slate-600">
-            {llmStatus?.ollama_reachable
-              ? llmStatus.configured_model
-              : "local-deterministic"}
+          <span
+            className="max-w-[9.5rem] truncate font-mono text-[10px] text-slate-600"
+            title={llmStatus?.configured_model}
+          >
+            {llmStatus
+              ? llmStatus.configured_provider === "openai_compat" || llmStatus.ollama_reachable
+                ? llmStatus.configured_model
+                : "local-deterministic"
+              : "…"}
           </span>
         </div>
       </div>

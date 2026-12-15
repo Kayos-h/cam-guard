@@ -288,7 +288,7 @@ export function StoreWorkspaceView({
         <div className="flex items-center gap-3">
           <button
             onClick={onBackToPortfolio}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-600 transition hover:bg-slate-100"
             title="Back to Portfolio"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -319,12 +319,12 @@ export function StoreWorkspaceView({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-surface p-1 shadow-2xs">
           <button
             onClick={() => setActiveTab("audit")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === "audit"
-                ? "bg-slate-900 text-white"
+                ? "bg-strong text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -335,7 +335,7 @@ export function StoreWorkspaceView({
             onClick={() => setActiveTab("rulebook")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === "rulebook"
-                ? "bg-slate-900 text-white"
+                ? "bg-strong text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -346,7 +346,7 @@ export function StoreWorkspaceView({
             onClick={() => setActiveTab("disputes")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === "disputes"
-                ? "bg-slate-900 text-white"
+                ? "bg-strong text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -377,7 +377,7 @@ export function StoreWorkspaceView({
           </div>
           <button
             onClick={() => setActiveTab("rulebook")}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+            className="rounded-md border border-amber-300 bg-surface px-3 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
           >
             Review Lease Rulebook
           </button>
@@ -398,7 +398,7 @@ export function StoreWorkspaceView({
         )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-surface p-12 text-center text-sm text-slate-500">
           Loading store audit workspace...
         </div>
       ) : activeTab === "rulebook" ? (
@@ -427,7 +427,7 @@ export function StoreWorkspaceView({
         /* AUDIT & SIDE-BY-SIDE PROOF VIEW */
         <div className="space-y-6">
           {/* Statement Bar + Upload CAM */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-surface p-4 shadow-xs">
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs font-semibold text-slate-500 uppercase">Statement:</span>
               {statements.length > 0 ? (
@@ -494,7 +494,7 @@ export function StoreWorkspaceView({
                 title="Required to test a controllable CAM cap"
               />
               {!readOnly && (
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-strong px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-strong-hover">
                   <FileUp className="h-3.5 w-3.5" />
                   {uploadingCam ? "Auditing..." : "Upload & Audit CAM Bill"}
                   <input
@@ -513,7 +513,7 @@ export function StoreWorkspaceView({
             <>
               {/* Store Audit KPI Strip */}
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-xs">
                   <span className="text-[11px] font-semibold text-slate-500 uppercase">
                     Landlord Billed
                   </span>
@@ -521,7 +521,7 @@ export function StoreWorkspaceView({
                     {formatMoney(summary.total_billed)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-xs">
                   <span className="text-[11px] font-semibold text-slate-500 uppercase">
                     Lease-Compliant Total
                   </span>
@@ -537,7 +537,7 @@ export function StoreWorkspaceView({
                     {formatMoney(summary.total_overcharge)}
                   </p>
                 </div>
-                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-surface p-4 shadow-xs">
                   <div>
                     <span className="text-[11px] font-semibold text-slate-500 uppercase">
                       Findings
@@ -554,7 +554,7 @@ export function StoreWorkspaceView({
                   {Number(summary.total_overcharge) > 0 && (
                     <button
                       onClick={() => setActiveTab("disputes")}
-                      className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                      className="rounded-lg bg-strong px-3 py-2 text-xs font-semibold text-white hover:bg-strong-hover"
                     >
                       Dispute →
                     </button>
@@ -609,8 +609,8 @@ export function StoreWorkspaceView({
                             isSelected
                               ? "border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-500/20"
                               : isViolation
-                                ? "border-rose-200 bg-white hover:border-rose-300 hover:bg-rose-50/20"
-                                : "border-amber-200 bg-white hover:border-amber-300 hover:bg-amber-50/20"
+                                ? "border-rose-200 bg-surface hover:border-rose-300 hover:bg-rose-50/20"
+                                : "border-amber-200 bg-surface hover:border-amber-300 hover:bg-amber-50/20"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -676,7 +676,7 @@ export function StoreWorkspaceView({
               />
 
               {/* Normalized Line Items Table */}
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
                   <h3 className="text-sm font-semibold text-slate-900">
                     Line-by-Line CAM Breakdown ({lineItems.length} Lines)
@@ -769,8 +769,8 @@ export function StoreWorkspaceView({
       )}
 
       {(lineEditing || addingLine) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-          <div className="w-full max-w-xl rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/40 p-4">
+          <div className="w-full max-w-xl rounded-xl border border-slate-200 bg-surface p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
@@ -898,7 +898,7 @@ export function StoreWorkspaceView({
                     !lineDraft.raw_description.trim() ||
                     !lineDraft.tenant_billed_amount.trim()
                   }
-                  className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                  className="rounded-lg bg-strong px-3.5 py-2 text-xs font-semibold text-white hover:bg-strong-hover disabled:opacity-50"
                 >
                   {savingLine ? "Saving..." : "Save & Re-audit"}
                 </button>

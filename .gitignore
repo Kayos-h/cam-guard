@@ -22,6 +22,10 @@ node_modules/
 out/
 *.tsbuildinfo
 
+# Local tooling / deployment links
+.vercel/
+.zcode/
+
 # IDE
 .vscode/
 .idea/

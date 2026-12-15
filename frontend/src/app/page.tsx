@@ -227,7 +227,7 @@ export default function HomePage() {
 
   if (authChecking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F9FAFB] text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-slate-500">
         {authMessage}
       </div>
     );
@@ -244,7 +244,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F9FAFB]">
+    <div className="flex h-screen overflow-hidden bg-canvas">
       <Sidebar
         portfolios={portfolios}
         selectedPortfolioId={selectedPortfolioId}
@@ -271,7 +271,7 @@ export default function HomePage() {
               </span>
               <button
                 onClick={handleLogout}
-                className="rounded-md bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-500"
+                className="rounded-md bg-strong px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-strong-hover"
               >
                 Create my own account
               </button>
@@ -303,8 +303,8 @@ export default function HomePage() {
               readOnly={authUser?.role === "viewer"}
             />
           ) : (
-            <div className="mx-auto mt-16 max-w-lg rounded-lg border border-slate-200 bg-white p-8">
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-slate-900 text-white">
+            <div className="mx-auto mt-16 max-w-lg rounded-lg border border-slate-200 bg-surface p-8">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-strong text-white">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h1 className="text-lg font-semibold text-slate-900">LeaseLens</h1>
@@ -316,14 +316,14 @@ export default function HomePage() {
                 <button
                   onClick={handleLoadDemo}
                   disabled={seedingDemo}
-                  className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-md bg-strong px-4 py-2 text-xs font-semibold text-white transition hover:bg-strong-hover disabled:opacity-50"
                 >
                   <Database className="h-3.5 w-3.5" />
                   {seedingDemo ? "Loading Sample..." : "Load Sample Portfolio"}
                 </button>
                 <button
                   onClick={() => setShowNewPortfolio(true)}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-surface px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   <Building2 className="h-3.5 w-3.5" />
                   Create Portfolio
@@ -335,8 +335,8 @@ export default function HomePage() {
       </main>
 
       {showNewPortfolio && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/40 p-4">
+          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-surface p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Create Portfolio</h2>
               <button
@@ -381,7 +381,7 @@ export default function HomePage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="rounded-md bg-strong px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-strong-hover"
                 >
                   Create
                 </button>
@@ -392,8 +392,8 @@ export default function HomePage() {
       )}
 
       {showNewStore && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/40 p-4">
+          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-surface p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Add Location</h2>
               <button
@@ -446,7 +446,7 @@ export default function HomePage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="rounded-md bg-strong px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-strong-hover"
                 >
                   Add Location
                 </button>

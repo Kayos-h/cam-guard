@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from dataclasses import asdict
 import json
+import os
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -32,6 +33,7 @@ from app.services.audit_workflow import (
     revalidate_rulebook,
 )
 from app.services.jobs import create_job, run_rulebook_extraction_job
+from app.services.job_queue import enqueue_rulebook_extraction
 
 
 router = APIRouter(tags=["rulebooks"])
@@ -184,6 +186,12 @@ def trigger_rulebook_extraction_async(
     job = create_job(db, store_id, "rulebook_extraction")
     log_action(db, ctx, "rulebook.extract_enqueue", "job", job.id, {"store_id": store_id})
     db.commit()
+
+    # Vercel Queues runs the worker outside the request lifecycle. Locally (or
+    # if the queue is unavailable), Starlette background tasks keep dev simple.
+    if os.environ.get("VERCEL") and enqueue_rulebook_extraction(job.id, store_id, use_mock):
+        return JobRead.from_entity(job)
+
     background_tasks.add_task(
         run_rulebook_extraction_job,
         job.id,

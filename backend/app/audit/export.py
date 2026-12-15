@@ -15,6 +15,19 @@ HEADER_FONT = Font(bold=True, color="FFFFFF")
 HEADER_FILL = PatternFill("solid", fgColor="1E293B")
 MONEY_FORMAT = '"$"#,##0.00'
 PCT_FORMAT = "0.00%"
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def _sanitize_formulas(workbook) -> None:
+    """Neutralize spreadsheet formula injection in every text cell."""
+    for sheet in workbook.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                value = cell.value
+                if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+                    # A leading apostrophe forces Excel/openpyxl to treat the
+                    # value as literal text instead of executing it.
+                    cell.value = "'" + value
 
 
 def _style_header(sheet, columns: int) -> None:
@@ -144,6 +157,7 @@ def build_audit_workbook(
     _auto_width(lines_sheet)
 
     buffer = BytesIO()
+    _sanitize_formulas(workbook)
     workbook.save(buffer)
     buffer.seek(0)
     return buffer

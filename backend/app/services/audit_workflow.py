@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 import json
 from pathlib import Path
+import tempfile
 from typing import Callable
 
 from sqlalchemy.orm import Session
@@ -14,7 +15,6 @@ from sqlalchemy.orm import Session
 from app.audit.cam_parser import ParsedCamStatement, parse_cam_statement_pdf
 from app.audit.dispute_generator import generate_dispute_package
 from app.audit.engine import CapHistory, audit_statement
-from app.config import settings
 from app.extraction.amendment_merger import merge_lease_amendments
 from app.extraction.lease_extractor import (
     CitationVerification,
@@ -38,6 +38,7 @@ from app.models.entities import (
     Store,
 )
 from app.schemas.audit import AuditFindingRead, AuditSeverity, AuditSummaryRead, RuleCode
+from app.storage import get_storage
 from app.schemas.cam import CamLineItemInput, CamStatementInput, ExpenseCategory
 from app.schemas.rulebook import LeaseRulebookData
 
@@ -104,6 +105,12 @@ def _parse_source_document(path: str | Path) -> ParsedDocument:
     return parse_ingestion_document(path)
 
 
+def _parse_stored_document(ref: str) -> ParsedDocument:
+    """Materialize a stored document (local path or blob ref) and parse it."""
+    with get_storage().materialized(ref) as local_path:
+        return _parse_source_document(local_path)
+
+
 def extract_store_rulebook(
     db: Session,
     store: Store,
@@ -128,7 +135,7 @@ def extract_store_rulebook(
     base_doc = base_docs[-1]
     if progress:
         progress(10, "Parsing base lease")
-    parsed_base = _parse_source_document(base_doc.file_path)
+    parsed_base = _parse_stored_document(base_doc.file_path)
     base_doc.page_count = parsed_base.page_count
     base_doc.parsed_status = "parsed"
 
@@ -152,7 +159,7 @@ def extract_store_rulebook(
     for adoc in amend_docs:
         if progress:
             progress(60, f"Parsing amendment {adoc.filename}")
-        parsed_amend = _parse_source_document(adoc.file_path)
+        parsed_amend = _parse_stored_document(adoc.file_path)
         adoc.page_count = parsed_amend.page_count
         adoc.parsed_status = "parsed"
         result = extract_amendment_result(
@@ -227,13 +234,14 @@ def revalidate_rulebook(
     source_ids: list[int] = json.loads(record.source_document_ids_json or "[]")
     documents: list[tuple[int, ParsedDocument]] = []
     warnings: list[str] = []
+    storage = get_storage()
     for document_id in source_ids:
         document = db.get(Document, document_id)
-        if document is None or not Path(document.file_path).exists():
+        if document is None or not storage.exists(document.file_path):
             warnings.append(f"Source document {document_id} is missing; its citations could not be re-checked.")
             continue
         try:
-            documents.append((document.id, _parse_source_document(document.file_path)))
+            documents.append((document.id, _parse_stored_document(document.file_path)))
         except Exception as exc:
             warnings.append(f"Could not re-parse source document {document.filename}: {exc}")
 
@@ -487,8 +495,16 @@ def create_dispute_for_statement(
         audit_summary=summary,
         statement_received_date=stmt.statement_received_date,
         audit_deadline_date=stmt.audit_deadline_date,
-        export_dir=export_dir or settings.export_dir,
+        export_dir=export_dir,
     )
+    letter_ref: str | None = None
+    if package.pdf_path is not None:
+        letter_ref = str(package.pdf_path)
+    elif package.pdf_bytes is not None:
+        letter_ref = get_storage().save_export(
+            f"dispute_store_{stmt.store_id}_stmt_{stmt.id}.pdf",
+            package.pdf_bytes,
+        )
     dispute = Dispute(
         store_id=store.id,
         statement_id=stmt.id,
@@ -496,7 +512,7 @@ def create_dispute_for_statement(
         total_claimed_overcharge=package.total_claimed_overcharge,
         recovered_amount=Decimal("0.00"),
         letter_markdown=package.letter_markdown,
-        letter_file_path=str(package.pdf_path) if package.pdf_path else None,
+        letter_file_path=letter_ref,
     )
     db.add(dispute)
     db.flush()
@@ -548,8 +564,9 @@ def seed_demo_portfolio(
     if existing is not None:
         return existing
 
-    demo_dir = settings.upload_dir / "demo"
+    demo_dir = Path(tempfile.mkdtemp(prefix="camguard-demo-"))
     fixtures = generate_sample_fixtures(demo_dir)
+    storage = get_storage()
     client = llm_client or LLMClient(provider="mock")
 
     portfolio = Portfolio(
@@ -611,7 +628,7 @@ def seed_demo_portfolio(
                     store_id=store.id,
                     doc_type=doc_type,
                     filename=pdf_path.name,
-                    file_path=str(pdf_path.resolve()),
+                    file_path=storage.save_demo(pdf_path.name, pdf_path),
                     effective_date=eff_date,
                     billing_year=byear,
                 )
@@ -633,7 +650,7 @@ def seed_demo_portfolio(
             store_id=store.id,
             doc_type="cam_statement",
             filename=cam_path.name,
-            file_path=str(cam_path.resolve()),
+            file_path=storage.save_demo(cam_path.name, cam_path),
             billing_year=2025,
             page_count=parsed_cam_doc.page_count,
             parsed_status="parsed",

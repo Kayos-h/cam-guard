@@ -95,7 +95,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-surface p-4 shadow-xs">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">
             Clause-Cited Landlord Dispute Packages
@@ -108,7 +108,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
           <button
             onClick={handleGenerate}
             disabled={!statementId || generating}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-strong-hover disabled:opacity-50"
           >
             <FileSignature className="h-4 w-4" />
             {generating ? "Generating..." : "Generate Dispute Letter"}
@@ -117,7 +117,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
       </div>
 
       {disputes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-surface p-10 text-center">
           <Send className="mx-auto mb-3 h-8 w-8 text-slate-400" />
           <p className="text-sm font-semibold text-slate-900">No Dispute Letters Generated Yet</p>
           <p className="mt-1 text-xs text-slate-500">
@@ -131,7 +131,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
             return (
               <div
                 key={d.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+                className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-xs"
               >
                 {/* Header & Recovery Controls */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-5 py-4">
@@ -155,7 +155,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
                   <div className="flex flex-wrap items-center gap-2">
                     {!readOnly && (
                     <>
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-surface p-1">
                       {STATUS_STEPS.map((step) => (
                         <button
                           key={step}
@@ -164,8 +164,8 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
                           className={`rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
                             d.status === step
                               ? step === "credited"
-                                ? "bg-emerald-600 text-white"
-                                : "bg-slate-900 text-white"
+                                ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                                : "bg-strong text-white"
                               : "text-slate-600 hover:bg-slate-100"
                           }`}
                         >
@@ -185,7 +185,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
                         onChange={(e) =>
                           setRecoveredInputs((prev) => ({ ...prev, [d.id]: e.target.value }))
                         }
-                        className="tabular-nums w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-800 outline-none focus:border-emerald-500"
+                        className="tabular-nums w-28 rounded-lg border border-slate-200 bg-surface px-2.5 py-1.5 font-mono text-xs text-slate-800 outline-none focus:border-emerald-500"
                         placeholder="Recovered $"
                       />
                       <button
@@ -205,7 +205,7 @@ export function DisputePanel({ statementId, disputes, onRefresh, readOnly }: Dis
                           setError(err instanceof Error ? err.message : "Download failed")
                         );
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-strong px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-strong-hover"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Download PDF

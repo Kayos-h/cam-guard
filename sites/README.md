@@ -8,7 +8,7 @@ Two static sites live here:
 | Hira Laxmi Enterprises | `hlenterprises/` | https://hlenterprises.com.np | GitHub Pages (`Kayos-h/hlenterprises-site`) |
 
 The LeaseLens Worker serves the static files committed to `Kayos-h/leaselens-site` through GitHub
-raw. It is independent of the local Docker machine. See `cloudflare/README.md` for the deployment.
+raw. It is independent of the app deployment. See `cloudflare/README.md` for the deployment.
 
 ## Local preview
 

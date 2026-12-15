@@ -96,14 +96,14 @@ export function PortfolioDashboardView({
             <button
               onClick={handleBulkRerun}
               disabled={rerunning}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-surface px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${rerunning ? "animate-spin" : ""}`} />
               {rerunning ? "Re-auditing..." : "Re-audit Portfolio"}
             </button>
             <button
               onClick={onOpenNewStore}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+              className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-strong-hover"
             >
               <Plus className="h-4 w-4" />
               Add Location
@@ -120,7 +120,7 @@ export function PortfolioDashboardView({
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-slate-200 bg-surface p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
               Total CAM Billed
@@ -135,7 +135,7 @@ export function PortfolioDashboardView({
           <p className="mt-1 text-xs text-slate-500">Across {dashboard.total_stores} active leases</p>
         </div>
 
-        <div className="rounded-xl border border-rose-200/80 bg-gradient-to-br from-white to-rose-50/40 p-5 shadow-xs">
+        <div className="rounded-xl border border-rose-200/80 bg-gradient-to-br from-surface to-rose-50/40 p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-rose-700 uppercase">
               Overcharges Found
@@ -152,7 +152,7 @@ export function PortfolioDashboardView({
           </p>
         </div>
 
-        <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50/40 p-5 shadow-xs">
+        <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-surface to-emerald-50/40 p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-emerald-700 uppercase">
               Credits Recovered
@@ -171,7 +171,7 @@ export function PortfolioDashboardView({
           </p>
         </div>
 
-        <div className="rounded-xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/40 p-5 shadow-xs">
+        <div className="rounded-xl border border-amber-200/80 bg-gradient-to-br from-surface to-amber-50/40 p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-amber-700 uppercase">
               Audit Deadlines
@@ -193,7 +193,7 @@ export function PortfolioDashboardView({
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div className="flex-1">
-              <h3 className="text-sm font-semibold text-amber-950">
+              <h3 className="text-sm font-semibold text-amber-900">
                 Action Required: Lease Audit Dispute Windows Closing Soon
               </h3>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -201,7 +201,7 @@ export function PortfolioDashboardView({
                   <button
                     key={d.statement_id}
                     onClick={() => onSelectStore(d.store_id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 shadow-2xs transition hover:bg-amber-100"
+                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-surface px-3 py-1.5 text-xs font-medium text-amber-900 shadow-2xs transition hover:bg-amber-100"
                   >
                     <span className="font-semibold">{d.store_name}</span>
                     <span className="text-amber-700">
@@ -219,7 +219,7 @@ export function PortfolioDashboardView({
       )}
 
       {/* Leakage Breakdown Visual */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="rounded-xl border border-slate-200 bg-surface p-5 shadow-xs">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
@@ -292,7 +292,7 @@ export function PortfolioDashboardView({
 
       {/* Landlord Benchmarks */}
       {benchmarks.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-xs">
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="text-sm font-semibold text-slate-900">Landlord Benchmarks</h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -341,7 +341,7 @@ export function PortfolioDashboardView({
       )}
 
       {/* Stores Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-xs">
         <div className="border-b border-slate-200 px-5 py-4">
           <h2 className="text-sm font-semibold text-slate-900">Locations &amp; Audit Status</h2>
         </div>

@@ -43,6 +43,9 @@ def run_rulebook_extraction_job(
         if job is None:
             logger.error("Rulebook extraction job %s not found", job_id)
             return
+        if job.status == "succeeded":
+            # Queues deliver at least once; never duplicate a completed run.
+            return
         job.status = "running"
         job.progress = 5
         job.message = "Starting extraction"

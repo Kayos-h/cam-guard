@@ -183,8 +183,11 @@ class LLMClient:
             }
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
+            chat_path = settings.llm_chat_path or "/v1/chat/completions"
+            if not chat_path.startswith("/"):
+                chat_path = f"/{chat_path}"
             resp = self._post_with_retries(
-                f"{self.base_url}/v1/chat/completions",
+                f"{self.base_url}{chat_path}",
                 payload,
                 headers=headers,
             )

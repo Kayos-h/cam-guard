@@ -219,7 +219,7 @@ def test_async_extraction_job_reports_progress_and_result(tmp_path, monkeypatch)
         eng.dispose()
 
 
-def test_ocr_status_endpoint_reports_binary_path(tmp_path, monkeypatch) -> None:
+def test_ocr_status_endpoint_hides_binary_path(tmp_path, monkeypatch) -> None:
     client, eng = _make_client(tmp_path, monkeypatch)
     try:
         with client:
@@ -227,7 +227,8 @@ def test_ocr_status_endpoint_reports_binary_path(tmp_path, monkeypatch) -> None:
             assert response.status_code == 200
             body = response.json()
             assert "available" in body
-            assert "tesseract_cmd" in body
+            assert "provider" in body
+            assert "tesseract_cmd" not in body
             assert body["enabled"] is True
     finally:
         app.dependency_overrides.clear()

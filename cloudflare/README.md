@@ -1,7 +1,7 @@
 # Cloudflare Worker Deployment
 
 The LeaseLens marketing site is served by a Worker at
-**https://leaselens.hlenterprises.com.np**, independent of the local Docker machine.
+**https://leaselens.hlenterprises.com.np**, fully independent of the app deployment.
 
 ## How it works
 
@@ -23,8 +23,9 @@ not run the app or any backend code.
 The Worker source in this repo is the deployed version. If the proxy logic changes, upload it again
 with the Cloudflare API or Wrangler and redeploy the `leaselens-site` Worker.
 
-## What still depends on the local PC
+## App hosting
 
-The LeaseLens **app and API** (`app.hlenterprises.com.np` / `api.hlenterprises.com.np`) still run in
-Docker behind Cloudflare Tunnel. Only the marketing page and the Hira Laxmi company site are
-independent of the PC.
+The LeaseLens **app and API** now run on Vercel at
+`https://app.hlenterprises.com.np` and `https://api.hlenterprises.com.np` with
+Neon Postgres and Vercel Blob. The old Docker + Cloudflare Tunnel stack has been
+removed from this repository; see [`docs/VERCEL_DEPLOY.md`](../docs/VERCEL_DEPLOY.md).

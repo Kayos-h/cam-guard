@@ -1,3 +1,4 @@
+import { upload } from "@vercel/blob/client";
 import type {
   AuditSummary,
   AuthResponse,
@@ -22,6 +23,24 @@ import { clearToken, getToken } from "./auth";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+
+// Large files bypass the 4.5 MB serverless body limit by going browser -> Blob.
+const DIRECT_UPLOAD = process.env.NEXT_PUBLIC_DIRECT_UPLOAD === "1";
+
+async function uploadToStoreBlob(
+  storeId: number,
+  file: File
+): Promise<{ pathname: string; filename: string }> {
+  const token = getToken();
+  const pathname = `stores/${storeId}/${crypto.randomUUID()}-${file.name}`;
+  const blob = await upload(pathname, file, {
+    access: "private",
+    handleUploadUrl: "/api/blob-upload",
+    clientPayload: JSON.stringify({ storeId }),
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  return { pathname: blob.pathname, filename: file.name };
+}
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
@@ -175,13 +194,26 @@ export const api = {
   listStoreDocuments: (storeId: number) =>
     apiFetch<DocumentRecord[]>(`/stores/${storeId}/documents`),
 
-  uploadStoreDocument: (
+  uploadStoreDocument: async (
     storeId: number,
     file: File,
     docType: string,
     effectiveDate?: string,
     billingYear?: number
   ) => {
+    if (DIRECT_UPLOAD) {
+      const { pathname, filename } = await uploadToStoreBlob(storeId, file);
+      return apiFetch<DocumentRecord>(`/stores/${storeId}/documents/from-blob`, {
+        method: "POST",
+        body: JSON.stringify({
+          pathname,
+          filename,
+          doc_type: docType,
+          effective_date: effectiveDate || null,
+          billing_year: billingYear ?? null,
+        }),
+      });
+    }
     const fd = new FormData();
     fd.append("file", file);
     fd.append("doc_type", docType);
@@ -231,13 +263,29 @@ export const api = {
   listStoreStatements: (storeId: number) =>
     apiFetch<CamStatement[]>(`/stores/${storeId}/statements`),
 
-  uploadAndAuditCam: (
+  uploadAndAuditCam: async (
     storeId: number,
     file: File,
     billingYear: number,
     priorYearControllable?: string,
     printedTenantTotal?: string
   ) => {
+    if (DIRECT_UPLOAD) {
+      const { pathname, filename } = await uploadToStoreBlob(storeId, file);
+      return apiFetch<{ statement: CamStatement; summary: AuditSummary }>(
+        `/stores/${storeId}/statements/upload-and-audit-from-blob`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            pathname,
+            filename,
+            billing_year: billingYear,
+            prior_year_controllable_total: priorYearControllable || null,
+            printed_tenant_total: printedTenantTotal || null,
+          }),
+        }
+      );
+    }
     const fd = new FormData();
     fd.append("file", file);
     fd.append("billing_year", String(billingYear));

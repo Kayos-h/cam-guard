@@ -124,7 +124,13 @@ def _configure_pytesseract() -> bool:
 
 
 def ocr_available() -> bool:
-    """Return whether pytesseract and a Tesseract binary are available."""
+    """Return whether the configured OCR backend is importable/usable."""
+    if settings.ocr_provider == "none":
+        return False
+    if settings.ocr_provider == "rapidocr":
+        from app.ingestion import rapid_ocr
+
+        return rapid_ocr.available()
     try:
         import pytesseract
 
@@ -137,7 +143,12 @@ def ocr_available() -> bool:
 
 
 def _ocr_page(fitz_page: fitz.Page) -> str:
-    """Render a page and OCR it. Raises if OCR dependencies are unavailable."""
+    """Render a page and OCR it with the configured backend."""
+    if settings.ocr_provider == "none":
+        raise RuntimeError("OCR is disabled (OCR_PROVIDER=none).")
+    if settings.ocr_provider == "rapidocr":
+        return _ocr_page_rapid(fitz_page)
+
     import pytesseract
     from PIL import Image
 
@@ -149,6 +160,18 @@ def _ocr_page(fitz_page: fitz.Page) -> str:
     pixmap = fitz_page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
     image = Image.open(BytesIO(pixmap.tobytes("png")))
     return pytesseract.image_to_string(image) or ""
+
+
+def _ocr_page_rapid(fitz_page: fitz.Page) -> str:
+    """OCR a page with RapidOCR (ONNX), capping the rendered width for speed."""
+    from app.ingestion import rapid_ocr
+
+    scale = max(1.0, settings.ocr_dpi / 72.0)
+    width_px = float(fitz_page.rect.width) * scale
+    if settings.ocr_max_pixels > 0 and width_px > settings.ocr_max_pixels:
+        scale *= settings.ocr_max_pixels / width_px
+    pixmap = fitz_page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+    return rapid_ocr.recognize(pixmap.tobytes("png"))
 
 
 def parse_pdf(
@@ -171,6 +194,11 @@ def parse_pdf(
     ocr_errors: list[str] = []
 
     with fitz.open(path) as fitz_doc, pdfplumber.open(path) as plumber_doc:
+        if len(fitz_doc) > settings.max_pdf_pages:
+            raise PdfTextExtractionError(
+                f"PDF has {len(fitz_doc)} pages, exceeding the "
+                f"{settings.max_pdf_pages}-page safety limit."
+            )
         for idx, fitz_page in enumerate(fitz_doc):
             page_num = idx + 1
             text = fitz_page.get_text("text") or ""
@@ -217,13 +245,19 @@ def parse_pdf(
     if not any(page.text.strip() for page in pages):
         if not use_ocr:
             hint = "OCR is disabled."
+        elif settings.ocr_provider == "rapidocr":
+            detail = f" First OCR error: {ocr_errors[0]}" if ocr_errors else ""
+            hint = f"OCR was enabled with RapidOCR, but no page produced readable text.{detail}"
+        elif settings.ocr_provider == "none":
+            hint = "OCR_PROVIDER is set to none."
         elif ocr_available():
             detail = f" First OCR error: {ocr_errors[0]}" if ocr_errors else ""
             hint = f"OCR was enabled, but no page produced readable text.{detail}"
         else:
             hint = (
                 "OCR is enabled but no Tesseract binary was found. Install Tesseract "
-                "(winget install -e --id UB-Mannheim.TesseractOCR) and set TESSERACT_CMD."
+                "(winget install -e --id UB-Mannheim.TesseractOCR) and set TESSERACT_CMD, "
+                "or set OCR_PROVIDER=rapidocr for the bundled ONNX engine."
             )
         raise PdfTextExtractionError(
             f"No extractable text was found in {path.name}. {hint} "

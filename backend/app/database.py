@@ -1,10 +1,12 @@
 """SQLAlchemy database engine, session management, and initialization."""
 
 from collections.abc import Generator
+import os
 from pathlib import Path
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
@@ -13,8 +15,18 @@ class Base(DeclarativeBase):
     """Declarative base for all ORM entities."""
 
 
+def _normalize_url(database_url: str) -> str:
+    """Accept Neon/Heroku-style URLs and route them through psycopg 3."""
+    if database_url.startswith("postgres://"):
+        return "postgresql+psycopg://" + database_url[len("postgres://") :]
+    if database_url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + database_url[len("postgresql://") :]
+    return database_url
+
+
 def _make_engine(database_url: str) -> Engine:
     """Create a SQLAlchemy engine, ensuring SQLite parent directories and FK enforcement."""
+    database_url = _normalize_url(database_url)
     connect_args: dict[str, object] = {}
     if database_url.startswith("sqlite:///"):
         db_file = database_url.removeprefix("sqlite:///")
@@ -22,7 +34,14 @@ def _make_engine(database_url: str) -> Engine:
             Path(db_file).parent.mkdir(parents=True, exist_ok=True)
         connect_args["check_same_thread"] = False
 
-    eng = create_engine(database_url, connect_args=connect_args, future=True)
+    engine_kwargs: dict[str, object] = {}
+    if os.environ.get("VERCEL") or os.environ.get("SERVERLESS") == "1":
+        # Serverless instances are short-lived; holding pooled connections would
+        # exhaust Neon's connection limits. NullPool opens/closes per checkout.
+        engine_kwargs["poolclass"] = NullPool
+    eng = create_engine(
+        database_url, connect_args=connect_args, future=True, **engine_kwargs
+    )
 
     if database_url.startswith("sqlite"):
         @event.listens_for(eng, "connect")

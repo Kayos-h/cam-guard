@@ -6,18 +6,20 @@ from datetime import date
 from decimal import Decimal
 import hashlib
 from pathlib import Path
-import shutil
-import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.documents import MAX_UPLOAD_BYTES
+from app.api.documents import (
+    MAX_UPLOAD_BYTES,
+    MEDIA_TYPES,
+    _validate_file_bytes,
+    store_blob_ref,
+)
 from app.audit.cam_parser import parse_cam_statement_pdf
 from app.audit.export import build_audit_workbook
-from app.config import settings
 from app.database import get_db
 from app.ingestion.loader import CAM_SUFFIXES, parse_ingestion_document
 from app.ingestion.pdf_parser import PdfTextExtractionError
@@ -45,6 +47,7 @@ from app.services.audit_workflow import (
     require_confirmed_rulebook,
     rerun_statement_audit,
 )
+from app.storage import get_storage
 
 
 router = APIRouter(tags=["audits"])
@@ -88,6 +91,116 @@ def _refresh_totals(db: Session, statement: CamStatement) -> None:
     )
 
 
+class CamFromBlobPayload(BaseModel):
+    """Register and audit a CAM statement uploaded directly to Vercel Blob."""
+
+    pathname: str = Field(min_length=1, max_length=500)
+    filename: str = Field(min_length=1, max_length=255)
+    billing_year: int = 2025
+    prior_year_controllable_total: Decimal | None = None
+    statement_received_date: date | None = None
+    printed_tenant_total: Decimal | None = None
+
+
+def _ingest_stored_cam(
+    db: Session,
+    ctx: AuthContext,
+    store: Store,
+    *,
+    safe_name: str,
+    file_ref: str,
+    file_hash: str,
+    billing_year: int,
+    prior_year_controllable_total: Decimal | None,
+    statement_received_date: date | None,
+    printed_tenant_total: Decimal | None,
+) -> dict[str, object]:
+    """Parse a persisted CAM file, store its Document row, and run the audit."""
+    storage = get_storage()
+    try:
+        with storage.materialized(file_ref) as local_path:
+            parsed_doc = parse_ingestion_document(local_path)
+    except (PdfTextExtractionError, TabularParseError, ValueError) as exc:
+        storage.delete(file_ref)
+        raise HTTPException(
+            status_code=422,
+            detail={"message": str(exc), "code": "DOCUMENT_PARSE_FAILED"},
+        ) from exc
+
+    doc = Document(
+        store_id=store.id,
+        doc_type="cam_statement",
+        filename=safe_name,
+        file_path=file_ref,
+        file_hash=file_hash,
+        billing_year=billing_year,
+        page_count=parsed_doc.page_count,
+        parsed_status="parsed",
+    )
+    db.add(doc)
+    db.flush()
+
+    try:
+        parsed_cam = parse_cam_statement_pdf(parsed_doc, billing_year_hint=billing_year)
+    except Exception as exc:
+        db.rollback()
+        storage.delete(file_ref)
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": f"Could not normalize the CAM statement rows: {exc}",
+                "code": "CAM_NORMALIZATION_FAILED",
+            },
+        ) from exc
+    if prior_year_controllable_total is not None:
+        parsed_cam.prior_year_controllable_total = prior_year_controllable_total
+    if statement_received_date is not None:
+        parsed_cam.statement_received_date = statement_received_date
+    if printed_tenant_total is not None:
+        parsed_cam.printed_tenant_total = printed_tenant_total
+
+    if not parsed_cam.line_items:
+        db.rollback()
+        storage.delete(file_ref)
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": (
+                    "No CAM expense line items could be extracted from the uploaded document. "
+                    "Check that the statement has a readable description/amount table or text."
+                ),
+                "code": "NO_LINE_ITEMS",
+                "warnings": parsed_cam.warnings,
+            },
+        )
+
+    try:
+        stmt, summary = persist_and_audit_cam_statement(db, store, parsed_cam, document_id=doc.id)
+    except RulebookGateError as exc:
+        db.rollback()
+        storage.delete(file_ref)
+        raise HTTPException(status_code=409, detail={"message": str(exc), "code": exc.code}) from exc
+    except ValueError as exc:
+        db.rollback()
+        storage.delete(file_ref)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    log_action(
+        db,
+        ctx,
+        "statement.audit",
+        "statement",
+        stmt.id,
+        {"store_id": store.id, "billing_year": stmt.billing_year},
+    )
+    db.commit()
+
+    return {
+        "statement": CamStatementRead.model_validate(stmt),
+        "summary": summary,
+    }
+
+
 @router.post("/stores/{store_id}/statements/upload-and-audit")
 def upload_and_audit_cam_statement(
     store_id: int,
@@ -123,17 +236,12 @@ def upload_and_audit_cam_statement(
     if file.size is not None and file.size > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="File exceeds the 25 MB upload limit.")
 
-    dest_dir = settings.upload_dir / f"store_{store_id}"
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest_path = dest_dir / f"{uuid.uuid4().hex[:8]}_{safe_name}"
-    with dest_path.open("wb") as out_file:
-        shutil.copyfileobj(file.file, out_file)
-
-    if dest_path.stat().st_size > MAX_UPLOAD_BYTES:
-        dest_path.unlink(missing_ok=True)
+    data = file.file.read()
+    if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="File exceeds the 25 MB upload limit.")
+    _validate_file_bytes(suffix, data)
 
-    file_hash = hashlib.sha256(dest_path.read_bytes()).hexdigest()
+    file_hash = hashlib.sha256(data).hexdigest()
     duplicate = (
         db.query(Document)
         .filter(
@@ -144,7 +252,6 @@ def upload_and_audit_cam_statement(
         .first()
     )
     if duplicate is not None:
-        dest_path.unlink(missing_ok=True)
         existing_statement = (
             db.query(CamStatement)
             .filter(CamStatement.document_id == duplicate.id)
@@ -167,86 +274,116 @@ def upload_and_audit_cam_statement(
             },
         )
 
-    try:
-        parsed_doc = parse_ingestion_document(dest_path)
-    except (PdfTextExtractionError, TabularParseError, ValueError) as exc:
-        dest_path.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=422,
-            detail={"message": str(exc), "code": "DOCUMENT_PARSE_FAILED"},
-        ) from exc
-
-    doc = Document(
-        store_id=store_id,
-        doc_type="cam_statement",
-        filename=safe_name,
-        file_path=str(dest_path.resolve()),
+    storage = get_storage()
+    file_ref = storage.save_upload(
+        store_id, safe_name, data, MEDIA_TYPES.get(suffix, "application/octet-stream")
+    )
+    return _ingest_stored_cam(
+        db,
+        ctx,
+        store,
+        safe_name=safe_name,
+        file_ref=file_ref,
         file_hash=file_hash,
         billing_year=billing_year,
-        page_count=parsed_doc.page_count,
-        parsed_status="parsed",
+        prior_year_controllable_total=prior_year_controllable_total,
+        statement_received_date=statement_received_date,
+        printed_tenant_total=printed_tenant_total,
     )
-    db.add(doc)
-    db.flush()
 
+
+@router.post("/stores/{store_id}/statements/upload-and-audit-from-blob")
+def upload_and_audit_cam_from_blob(
+    store_id: int,
+    payload: CamFromBlobPayload,
+    response: Response,
+    ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Audit a CAM statement the browser uploaded directly to Vercel Blob."""
+    require_writer(ctx)
+    store = scoped_store(db, store_id, ctx)
     try:
-        parsed_cam = parse_cam_statement_pdf(parsed_doc, billing_year_hint=billing_year)
-    except Exception as exc:
-        db.rollback()
-        dest_path.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "message": f"Could not normalize the CAM statement rows: {exc}",
-                "code": "CAM_NORMALIZATION_FAILED",
-            },
-        ) from exc
-    if prior_year_controllable_total is not None:
-        parsed_cam.prior_year_controllable_total = prior_year_controllable_total
-    if statement_received_date is not None:
-        parsed_cam.statement_received_date = statement_received_date
-    if printed_tenant_total is not None:
-        parsed_cam.printed_tenant_total = printed_tenant_total
+        require_confirmed_rulebook(db, store_id)
+    except RulebookGateError as exc:
+        raise HTTPException(status_code=409, detail={"message": str(exc), "code": exc.code}) from exc
 
-    if not parsed_cam.line_items:
-        db.rollback()
-        dest_path.unlink(missing_ok=True)
+    safe_name = Path(payload.filename or "cam_statement.pdf").name
+    suffix = Path(safe_name).suffix.lower()
+    if suffix not in CAM_SUFFIXES:
         raise HTTPException(
-            status_code=422,
+            status_code=400,
+            detail=(
+                f"Unsupported statement type '{suffix or 'none'}'. "
+                "Upload a PDF, XLSX, XLSM, or CSV file."
+            ),
+        )
+    file_ref = store_blob_ref(store_id, payload.pathname)
+
+    storage = get_storage()
+    if not storage.exists(file_ref):
+        raise HTTPException(status_code=404, detail="Uploaded blob was not found.")
+    size = storage.size(file_ref)
+    if size is None or size > MAX_UPLOAD_BYTES:
+        storage.delete(file_ref)
+        raise HTTPException(status_code=413, detail="File exceeds the 25 MB upload limit.")
+
+    data = storage.read_bytes(file_ref)
+    if len(data) > MAX_UPLOAD_BYTES:
+        storage.delete(file_ref)
+        raise HTTPException(status_code=413, detail="File exceeds the 25 MB upload limit.")
+    try:
+        _validate_file_bytes(suffix, data)
+    except HTTPException:
+        storage.delete(file_ref)
+        raise
+    file_hash = hashlib.sha256(data).hexdigest()
+
+    duplicate = (
+        db.query(Document)
+        .filter(
+            Document.store_id == store_id,
+            Document.doc_type == "cam_statement",
+            Document.file_hash == file_hash,
+        )
+        .first()
+    )
+    if duplicate is not None:
+        storage.delete(file_ref)
+        existing_statement = (
+            db.query(CamStatement)
+            .filter(CamStatement.document_id == duplicate.id)
+            .order_by(CamStatement.id.desc())
+            .first()
+        )
+        if existing_statement is not None:
+            response.status_code = 200
+            return {
+                "statement": CamStatementRead.model_validate(existing_statement),
+                "summary": build_stored_audit_summary(db, existing_statement),
+                "duplicate": True,
+            }
+        raise HTTPException(
+            status_code=409,
             detail={
-                "message": (
-                    "No CAM expense line items could be extracted from the uploaded document. "
-                    "Check that the statement has a readable description/amount table or text."
-                ),
-                "code": "NO_LINE_ITEMS",
-                "warnings": parsed_cam.warnings,
+                "message": "This CAM statement has already been uploaded for this store.",
+                "code": "DUPLICATE_DOCUMENT",
+                "document_id": duplicate.id,
             },
         )
 
-    try:
-        stmt, summary = persist_and_audit_cam_statement(db, store, parsed_cam, document_id=doc.id)
-    except RulebookGateError as exc:
-        db.rollback()
-        dest_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=409, detail={"message": str(exc), "code": exc.code}) from exc
-    except ValueError as exc:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    log_action(
+    return _ingest_stored_cam(
         db,
         ctx,
-        "statement.audit",
-        "statement",
-        stmt.id,
-        {"store_id": store_id, "billing_year": stmt.billing_year},
+        store,
+        safe_name=safe_name,
+        file_ref=file_ref,
+        file_hash=file_hash,
+        billing_year=payload.billing_year,
+        prior_year_controllable_total=payload.prior_year_controllable_total,
+        statement_received_date=payload.statement_received_date,
+        printed_tenant_total=payload.printed_tenant_total,
     )
-    db.commit()
-
-    return {
-        "statement": CamStatementRead.model_validate(stmt),
-        "summary": summary,
-    }
 
 
 @router.get("/stores/{store_id}/statements", response_model=list[CamStatementRead])
@@ -449,9 +586,10 @@ def delete_statement(
 ) -> None:
     require_writer(ctx)
     statement = scoped_statement(db, statement_id, ctx)
+    storage = get_storage()
     for dispute in list(statement.disputes):
         if dispute.letter_file_path:
-            Path(dispute.letter_file_path).unlink(missing_ok=True)
+            storage.delete(dispute.letter_file_path)
     log_action(db, ctx, "statement.delete", "statement", statement.id)
     db.delete(statement)
     db.commit()

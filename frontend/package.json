@@ -10,6 +10,7 @@
     "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public',{recursive:true});fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs')\""
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "lucide-react": "^0.511.0",
     "next": "^15.3.0",
     "pdfjs-dist": "^4.10.38",
@@ -23,5 +24,9 @@
     "@types/react-dom": "^19.1.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.35",
+    "zod": "^4.6.7"
   }
 }

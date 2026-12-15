@@ -2,14 +2,11 @@
 
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
-import shutil
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.models.entities import AuditFinding, CamStatement, Dispute, Portfolio, Store
 from app.security.context import (
@@ -27,6 +24,7 @@ from app.services.audit_workflow import (
     rerun_statement_audit,
     seed_demo_portfolio,
 )
+from app.storage import get_storage
 
 
 router = APIRouter(tags=["portfolios"])
@@ -188,11 +186,12 @@ def delete_portfolio(
 ) -> None:
     require_admin(ctx)
     portfolio = scoped_portfolio(db, portfolio_id, ctx)
+    storage = get_storage()
     for store in portfolio.stores:
-        shutil.rmtree(settings.upload_dir / f"store_{store.id}", ignore_errors=True)
+        storage.delete_store(store.id)
         for dispute in store.disputes:
             if dispute.letter_file_path:
-                Path(dispute.letter_file_path).unlink(missing_ok=True)
+                storage.delete(dispute.letter_file_path)
     log_action(db, ctx, "portfolio.delete", "portfolio", portfolio.id)
     db.delete(portfolio)
     db.commit()
@@ -206,10 +205,11 @@ def delete_store(
 ) -> None:
     require_admin(ctx)
     store = scoped_store(db, store_id, ctx)
-    shutil.rmtree(settings.upload_dir / f"store_{store_id}", ignore_errors=True)
+    storage = get_storage()
+    storage.delete_store(store_id)
     for dispute in store.disputes:
         if dispute.letter_file_path:
-            Path(dispute.letter_file_path).unlink(missing_ok=True)
+            storage.delete(dispute.letter_file_path)
     log_action(db, ctx, "store.delete", "store", store.id)
     db.delete(store)
     db.commit()

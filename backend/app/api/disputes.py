@@ -2,15 +2,13 @@
 
 from datetime import datetime, timezone
 from decimal import Decimal
-from pathlib import Path
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.models.entities import Dispute, DisputeEvent
 from app.schemas.audit import DisputeEventRead, DisputeRead, DisputeStatus
@@ -23,9 +21,14 @@ from app.security.context import (
     scoped_statement,
     scoped_store,
 )
-from app.audit.dispute_generator import export_dispute_pdf
+from app.audit.dispute_generator import render_dispute_pdf
 from app.services.audit_workflow import RulebookGateError, create_dispute_for_statement
 from app.services.email import EmailNotConfigured, send_email, smtp_configured
+from app.storage import content_disposition, get_storage
+
+
+def _ref_filename(ref: str) -> str:
+    return ref.replace("\\", "/").rsplit("/", 1)[-1]
 
 
 router = APIRouter(tags=["disputes"])
@@ -140,13 +143,16 @@ def send_dispute_letter(
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         raise HTTPException(status_code=400, detail="Enter a valid recipient email address.")
 
-    pdf_path = Path(dispute.letter_file_path) if dispute.letter_file_path else None
-    if pdf_path is None or not pdf_path.exists():
-        pdf_path = export_dispute_pdf(
-            dispute.letter_markdown,
-            settings.export_dir / f"dispute_store_{dispute.store_id}_stmt_{dispute.statement_id}.pdf",
-        )
-        dispute.letter_file_path = str(pdf_path)
+    storage = get_storage()
+    letter_filename = f"dispute_store_{dispute.store_id}_stmt_{dispute.statement_id}.pdf"
+    if not dispute.letter_file_path or not storage.exists(dispute.letter_file_path):
+        pdf_bytes = render_dispute_pdf(dispute.letter_markdown or "")
+        dispute.letter_file_path = storage.save_export(letter_filename, pdf_bytes)
+        letter_filename = _ref_filename(dispute.letter_file_path)
+        pdf_data = pdf_bytes
+    else:
+        pdf_data = storage.read_bytes(dispute.letter_file_path)
+        letter_filename = _ref_filename(dispute.letter_file_path)
 
     note = f"\n\n{payload.note.strip()}" if payload.note and payload.note.strip() else ""
     body = (
@@ -160,7 +166,7 @@ def send_dispute_letter(
             email,
             f"CAM Reconciliation Audit Notice — {dispute.statement.billing_year}",
             body,
-            attachments=[(pdf_path.name, pdf_path.read_bytes(), "application/pdf")],
+            attachments=[(letter_filename, pdf_data, "application/pdf")],
         )
     except EmailNotConfigured as exc:
         raise HTTPException(
@@ -203,14 +209,20 @@ def download_dispute_pdf(
     dispute_id: int,
     ctx: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> StreamingResponse:
     dispute = scoped_dispute(db, dispute_id, ctx)
-    if not dispute.letter_file_path or not Path(dispute.letter_file_path).exists():
+    storage = get_storage()
+    if not dispute.letter_file_path or not storage.exists(dispute.letter_file_path):
         raise HTTPException(status_code=404, detail="Dispute PDF not found")
-    return FileResponse(
-        path=dispute.letter_file_path,
+    filename = _ref_filename(dispute.letter_file_path)
+    headers = {"Content-Disposition": content_disposition(filename)}
+    size = storage.size(dispute.letter_file_path)
+    if size is not None:
+        headers["Content-Length"] = str(size)
+    return StreamingResponse(
+        storage.open_chunks(dispute.letter_file_path),
         media_type="application/pdf",
-        filename=Path(dispute.letter_file_path).name,
+        headers=headers,
     )
 
 
@@ -278,7 +290,7 @@ def delete_dispute(
     require_writer(ctx)
     dispute = scoped_dispute(db, dispute_id, ctx)
     if dispute.letter_file_path:
-        Path(dispute.letter_file_path).unlink(missing_ok=True)
+        get_storage().delete(dispute.letter_file_path)
     log_action(db, ctx, "dispute.delete", "dispute", dispute.id)
     db.delete(dispute)
     db.commit()

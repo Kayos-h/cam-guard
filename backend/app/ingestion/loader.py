@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import fitz
 
+from app.config import settings
 from app.ingestion.pdf_parser import ParsedDocument, parse_pdf
 from app.ingestion.tabular_parser import is_tabular_path, parse_tabular_document
 
@@ -28,4 +29,9 @@ def count_document_pages(path: str | Path) -> int:
     if is_tabular_path(file_path):
         return parse_tabular_document(file_path).page_count
     with fitz.open(file_path) as doc:
+        if len(doc) > settings.max_pdf_pages:
+            raise ValueError(
+                f"PDF has {len(doc)} pages, exceeding the "
+                f"{settings.max_pdf_pages}-page safety limit."
+            )
         return len(doc)

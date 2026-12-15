@@ -6,6 +6,7 @@ import csv
 from pathlib import Path
 import re
 
+from app.config import settings
 from app.ingestion.pdf_parser import ParsedDocument, ParsedPage
 
 
@@ -49,9 +50,16 @@ def _rows_to_page(page_number: int, rows: list[list[str]]) -> ParsedPage | None:
 
 
 def _read_csv(path: Path) -> list[list[list[str]]]:
+    max_rows = settings.max_tabular_rows
     with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as handle:
         reader = csv.reader(handle)
-        rows = [[cell for cell in row] for row in reader]
+        rows: list[list[str]] = []
+        for row in reader:
+            rows.append([cell for cell in row])
+            if len(rows) > max_rows:
+                raise TabularParseError(
+                    f"CSV exceeds the {max_rows:,}-row safety limit."
+                )
     return [rows] if rows else []
 
 
@@ -59,6 +67,7 @@ def _read_xlsx(path: Path) -> list[list[list[str]]]:
     from openpyxl import load_workbook
 
     workbook = load_workbook(path, read_only=True, data_only=True)
+    max_rows = settings.max_tabular_rows
     sheets: list[list[list[str]]] = []
     try:
         for worksheet in workbook.worksheets:
@@ -67,6 +76,11 @@ def _read_xlsx(path: Path) -> list[list[list[str]]]:
                 values = [_clean_cell(cell) for cell in row]
                 if any(values):
                     rows.append(values)
+                if len(rows) > max_rows:
+                    raise TabularParseError(
+                        f"Worksheet '{worksheet.title}' exceeds the "
+                        f"{max_rows:,}-row safety limit."
+                    )
             if rows:
                 sheets.append(rows)
     finally:

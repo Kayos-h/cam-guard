@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install dependencies
-        run: pip install -r backend/requirements.txt
+        run: pip install -e "./backend[dev]"
       - name: Run migrations on SQLite
         working-directory: backend
         env:
@@ -23,6 +23,8 @@ jobs:
         run: alembic upgrade head
       - name: Run tests
         working-directory: backend
+        env:
+          ENVIRONMENT: test
         run: python -m pytest -q
 
   frontend:
@@ -39,4 +41,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build
         working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
         run: npm run build

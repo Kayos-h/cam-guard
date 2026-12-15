@@ -1,24 +1,25 @@
 """FastAPI application entrypoint for CAM Guard."""
 
 from contextlib import asynccontextmanager
-from dataclasses import asdict
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import audit_log, audits, auth, demo, disputes, documents, jobs, portfolios, rulebooks
 from app.config import settings
 from app.database import init_db
-from app.ingestion.pdf_parser import ocr_available, resolve_tesseract_cmd
+from app.ingestion.pdf_parser import ocr_available
 from app.llm.client import discover_local_models
 from app.middleware import RateLimitMiddleware, RequestContextMiddleware
 from app.security.bootstrap import bootstrap_admin
+from app.security.context import AuthContext, get_auth_context
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize storage directories, schema, and the bootstrap owner."""
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
-    settings.export_dir.mkdir(parents=True, exist_ok=True)
+    if settings.storage_backend == "local":
+        settings.upload_dir.mkdir(parents=True, exist_ok=True)
+        settings.export_dir.mkdir(parents=True, exist_ok=True)
     if settings.environment != "prod":
         # Production schema is owned by Alembic; dev/test keep the convenience path.
         init_db()
@@ -26,10 +27,16 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+is_prod = settings.environment == "prod"
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     lifespan=lifespan,
+    # Keep schema/docs off the public production surface.
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
 )
 
 app.add_middleware(
@@ -40,8 +47,9 @@ app.add_middleware(
         if origin.strip()
     ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    max_age=600,
 )
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestContextMiddleware)
@@ -68,17 +76,26 @@ def health_check() -> dict[str, str]:
 
 
 @app.get("/system/llm-status")
-def llm_status() -> dict[str, object]:
-    """Report detected local GGUF models and Ollama availability."""
-    return asdict(discover_local_models())
+def llm_status(_ctx: AuthContext = Depends(get_auth_context)) -> dict[str, object]:
+    """Report the configured LLM without exposing server filesystem paths."""
+    inventory = discover_local_models()
+    return {
+        "configured_provider": inventory.configured_provider,
+        "configured_model": inventory.configured_model,
+        "configured_base_url": inventory.configured_base_url,
+        "configured_gguf_exists": inventory.configured_gguf_exists,
+        "discovered_gguf_files": [],
+        "ollama_reachable": inventory.ollama_reachable,
+        "ollama_models": inventory.ollama_models,
+    }
 
 
 @app.get("/system/ocr-status")
-def ocr_status() -> dict[str, object]:
-    """Report whether the Tesseract OCR fallback is usable."""
+def ocr_status(_ctx: AuthContext = Depends(get_auth_context)) -> dict[str, object]:
+    """Report whether OCR is available without disclosing binary paths."""
     return {
         "available": ocr_available(),
-        "tesseract_cmd": resolve_tesseract_cmd(),
+        "provider": settings.ocr_provider,
         "enabled": settings.ocr_enabled,
         "dpi": settings.ocr_dpi,
     }

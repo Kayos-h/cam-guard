@@ -5,6 +5,7 @@ import { Building2, CheckCircle2, Loader2, Lock, Mail, ShieldCheck } from "lucid
 import { api } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 import type { AuthUser } from "@/lib/types";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface LoginViewProps {
   onAuthenticated: (user: AuthUser) => void;
@@ -84,14 +85,18 @@ export function LoginView({ onAuthenticated, resetToken, verifyToken }: LoginVie
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F9FAFB] px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg shadow-slate-200/40">
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-surface p-8 shadow-lg shadow-slate-200/40">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-600 via-indigo-400 to-rose-500" />
         <div className="mb-7 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-strong text-white">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight text-slate-900">LeaseLens</h1>
+            <h1 className="text-lg font-semibold tracking-tight text-slate-900">LeaseLens</h1>
             <p className="text-xs text-slate-500">Tenant-side lease &amp; CAM audit workspace</p>
           </div>
         </div>
@@ -106,7 +111,7 @@ export function LoginView({ onAuthenticated, resetToken, verifyToken }: LoginVie
                 setNotice(null);
               }}
               className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                mode === "login" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                mode === "login" ? "bg-surface text-slate-900 shadow-sm" : "text-slate-500"
               }`}
             >
               Sign in
@@ -119,7 +124,7 @@ export function LoginView({ onAuthenticated, resetToken, verifyToken }: LoginVie
                 setNotice(null);
               }}
               className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                mode === "register" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                mode === "register" ? "bg-surface text-slate-900 shadow-sm" : "text-slate-500"
               }`}
             >
               Create account
@@ -226,7 +231,7 @@ export function LoginView({ onAuthenticated, resetToken, verifyToken }: LoginVie
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-strong-hover disabled:opacity-50"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {loading

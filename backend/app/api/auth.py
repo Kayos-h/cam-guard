@@ -28,6 +28,9 @@ router = APIRouter(tags=["auth"])
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _ASSIGNABLE_ROLES = {"admin", "analyst", "viewer"}
+# Verified against for unknown accounts so login timing does not reveal whether
+# an email exists.
+_DUMMY_PASSWORD_HASH = hash_password("camguard-nonexistent-account-timing")
 
 
 class RegisterRequest(BaseModel):
@@ -232,7 +235,14 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         raise HTTPException(status_code=400, detail="Authentication is disabled in this environment.")
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
-    if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
+    if user is None:
+        # Constant-ish work for unknown emails avoids a user-enumeration oracle.
+        verify_password(payload.password, _DUMMY_PASSWORD_HASH)
+        raise HTTPException(
+            status_code=401,
+            detail={"message": "Invalid email or password.", "code": "INVALID_CREDENTIALS"},
+        )
+    if not user.is_active or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=401,
             detail={"message": "Invalid email or password.", "code": "INVALID_CREDENTIALS"},

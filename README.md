@@ -82,7 +82,8 @@ cd backend
 
 - **LeaseLens product site:** https://leaselens.hlenterprises.com.np (Cloudflare Worker)
 - **Hira Laxmi Enterprises site:** https://hlenterprises.com.np (GitHub Pages)
-- **LeaseLens app:** https://app.hlenterprises.com.np (Docker + Cloudflare Tunnel)
+- **LeaseLens app:** https://app.hlenterprises.com.np (Vercel + Neon + Blob)
+- **API:** https://api.hlenterprises.com.np
 - **One-click read-only demo:** https://app.hlenterprises.com.np/?demo=1
 
 Static site source lives in [`sites/`](sites/). See [`sites/README.md`](sites/README.md) for the
@@ -107,34 +108,23 @@ hosting/deployment notes.
 
 ## Production deployment
 
-```powershell
-docker compose up --build
-```
+The app deploys as two Vercel projects from this repository: `backend/`
+(FastAPI + Python 3.12) and `frontend/` (Next.js). Documents live in a private
+Vercel Blob store, the database is Neon Postgres, OCR runs in-process with
+RapidOCR, and extraction jobs use Vercel Queues.
 
-This starts Postgres, the FastAPI backend (running `alembic upgrade head` on startup), and the
-Next.js frontend. Set `AUTH_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` in the
-environment before exposing it. The backend container includes Tesseract.
+See [Deploy LeaseLens on Vercel](docs/VERCEL_DEPLOY.md) for the full walkthrough
+(projects, Blob store, Neon, environment variables, migrations, cutover).
 
-To publish it on your Cloudflare-managed domain without opening firewall ports, use the Cloudflare
-Tunnel profile:
-
-```powershell
-.\scripts\cloudflare_deploy.ps1
-```
-
-It reads `CLOUDFLARE_TUNNEL_TOKEN` from `.env` and starts the `cloudflared` service. See
-[Cloudflare deployment](docs/CLOUDFLARE_DEPLOY.md) for the tunnel hostname and DNS steps.
-
-For a non-Docker deployment:
+There is no Dockerfile or Compose stack in the repository. Local development is
+unchanged:
 
 ```powershell
-cd backend
-..\.venv\Scripts\python.exe -m alembic upgrade head
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+.\scripts\start_dev.ps1
 ```
 
-CI runs the backend tests, an Alembic upgrade on SQLite, and the frontend production build
-(`.github/workflows/ci.yml`).
+CI runs the backend tests, an Alembic upgrade on SQLite, and the frontend
+production build (`.github/workflows/ci.yml`).
 
 ## Product features
 
@@ -161,26 +151,30 @@ Copy `.env.example` to `.env` and adjust as needed:
   `SMTP_SSL`, `FRONTEND_BASE_URL` — email delivery and reset/verification links
 - `EMAIL_VERIFICATION_REQUIRED`, `PASSWORD_RESET_MINUTES`, `EMAIL_VERIFICATION_HOURS`
 - `RATE_LIMIT_PER_MINUTE` — in-process per-IP limit (0 disables)
+- `STORAGE_BACKEND` — `local` or `vercel_blob` (private Blob store)
 - `LLM_PROVIDER` — `ollama`, `openai_compat`, or `mock`
+- `LLM_CHAT_PATH` — chat completion path (`/v1/chat/completions` or Gemini's `/chat/completions`)
 - `LLM_MAX_INPUT_CHARS` — page-retrieval budget for large leases
 - `LLM_MAX_RETRIES` — transient LLM retry count
-- `OCR_ENABLED`, `OCR_DPI`, `TESSERACT_CMD` — OCR fallback
+- `OCR_PROVIDER` — `tesseract`, `rapidocr` (bundled ONNX, Vercel-safe), or `none`
+- `OCR_ENABLED`, `OCR_DPI`, `OCR_MAX_PIXELS`, `TESSERACT_CMD` — OCR fallback
 - `DATABASE_URL` — SQLite or `postgresql+psycopg://...`
-- `UPLOAD_DIR`, `EXPORT_DIR` — optional absolute-path overrides
+- `UPLOAD_DIR`, `EXPORT_DIR` — optional absolute-path overrides (use `/tmp/...` on Vercel)
 
 ## Operations
 
-- [Put the app on the web (VPS + Cloudflare Tunnel)](docs/VPS_DEPLOY.md)
+- [Deploy LeaseLens on Vercel](docs/VERCEL_DEPLOY.md)
 - [Data retention policy](docs/DATA_RETENTION.md)
 - [Backup and restore](docs/BACKUP.md)
-- `scripts/backup.py` — SQLite/Postgres + uploaded-file snapshot
-- `scripts/retention_cleanup.py` — dry-run/apply cleanup of expired exports and orphaned uploads
+- `scripts/backup.py` — Postgres dump (+ local uploads when `STORAGE_BACKEND=local`)
+- `scripts/retention_cleanup.py` — local-only cleanup of expired exports and orphaned uploads
 
 ## Scope notes
 
 Implemented: P0 trust/correctness, P1 ingestion, P2 auth/multi-tenancy/RBAC, Postgres + Alembic,
-Docker/CI, request IDs/access logs, rate limiting, file dedupe, delete/edit APIs, audit logging,
-editable rulebooks, audit workbook export, bulk re-audit, benchmark analytics, and dispute timelines.
+serverless deployment (Vercel + Blob + Queues), CI, request IDs/access logs, rate limiting, file
+dedupe, delete/edit APIs, audit logging, editable rulebooks, audit workbook export, bulk re-audit,
+benchmark analytics, and dispute timelines.
 
 Transactional email delivery is implemented through SMTP. Still intentionally not wired in because
 they require external accounts or contractual setup: Stripe billing, SSO/OIDC, and

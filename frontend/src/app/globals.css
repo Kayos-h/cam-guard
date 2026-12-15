@@ -1,41 +1,293 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+
+  /* Semantic surfaces */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-strong: var(--strong);
+  --color-strong-hover: var(--strong-hover);
+  --color-overlay: var(--overlay);
+
+  /* Semantic text */
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+
+  /* Semantic lines */
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  /* Theme-aware remap of the palettes used by the existing components */
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+
+  --color-rose-50: var(--rose-50);
+  --color-rose-100: var(--rose-100);
+  --color-rose-200: var(--rose-200);
+  --color-rose-300: var(--rose-300);
+  --color-rose-500: var(--rose-500);
+  --color-rose-600: var(--rose-600);
+  --color-rose-700: var(--rose-700);
+  --color-rose-800: var(--rose-800);
+  --color-rose-900: var(--rose-900);
+
+  --color-indigo-50: var(--indigo-50);
+  --color-indigo-100: var(--indigo-100);
+  --color-indigo-200: var(--indigo-200);
+  --color-indigo-300: var(--indigo-300);
+  --color-indigo-500: var(--indigo-500);
+  --color-indigo-600: var(--indigo-600);
+  --color-indigo-700: var(--indigo-700);
+  --color-indigo-800: var(--indigo-800);
+  --color-indigo-900: var(--indigo-900);
+
+  --color-amber-50: var(--amber-50);
+  --color-amber-100: var(--amber-100);
+  --color-amber-200: var(--amber-200);
+  --color-amber-300: var(--amber-300);
+  --color-amber-500: var(--amber-500);
+  --color-amber-600: var(--amber-600);
+  --color-amber-700: var(--amber-700);
+  --color-amber-800: var(--amber-800);
+  --color-amber-900: var(--amber-900);
+
+  --color-emerald-50: var(--emerald-50);
+  --color-emerald-100: var(--emerald-100);
+  --color-emerald-200: var(--emerald-200);
+  --color-emerald-300: var(--emerald-300);
+  --color-emerald-500: var(--emerald-500);
+  --color-emerald-600: var(--emerald-600);
+  --color-emerald-700: var(--emerald-700);
+  --color-emerald-800: var(--emerald-800);
+  --color-emerald-900: var(--emerald-900);
+}
+
 :root {
-  --bg-canvas: #f8fafc;
+  color-scheme: light;
+
+  --bg-canvas: #f5f6f8;
   --bg-surface: #ffffff;
-  --bg-sidebar: #0b1120;
-  --border-subtle: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --accent-indigo: #4f46e5;
-  --accent-emerald: #059669;
-  --accent-rose: #e11d48;
-  --accent-amber: #d97706;
+  --bg-subtle: #eceff3;
+  --border-subtle: #e2e7ed;
+  --border-strong: #c9d3dd;
+  --text-primary: #101820;
+  --text-secondary: #46525f;
+  --text-muted: #697584;
+  --text-faint: #919daa;
+  --strong: #1b2632;
+  --strong-hover: #2a3847;
+  --overlay: #0a0f15;
+
+  /* Slate is the neutral workhorse; dark values stay usable on dark surfaces. */
+  --slate-50: var(--bg-subtle);
+  --slate-100: #e5eaf0;
+  --slate-200: var(--border-subtle);
+  --slate-300: var(--border-strong);
+  --slate-400: var(--text-faint);
+  --slate-500: var(--text-muted);
+  --slate-600: var(--text-secondary);
+  --slate-700: #36414e;
+  --slate-800: #26313d;
+  --slate-900: var(--text-primary);
+  --slate-950: var(--overlay);
+
+  /* Calm terracotta replaces the old saturated rose. */
+  --rose-50: #fbf3f1;
+  --rose-100: #f6e6e2;
+  --rose-200: #edd0c9;
+  --rose-300: #dfb1a7;
+  --rose-500: #c16b5e;
+  --rose-600: #ac594c;
+  --rose-700: #92483d;
+  --rose-800: #7a3e35;
+  --rose-900: #65352e;
+
+  /* Muted steel blue replaces the bright indigo accent. */
+  --indigo-50: #eef3f8;
+  --indigo-100: #dfe8f2;
+  --indigo-200: #c6d5e6;
+  --indigo-300: #a2bad2;
+  --indigo-500: #4e7197;
+  --indigo-600: #405f81;
+  --indigo-700: #36506c;
+  --indigo-800: #2d435a;
+  --indigo-900: #27394c;
+
+  --amber-50: #fcf5e8;
+  --amber-100: #f8ebd1;
+  --amber-200: #f0d6a8;
+  --amber-300: #e3bd7a;
+  --amber-500: #b57b2f;
+  --amber-600: #9c6824;
+  --amber-700: #81561f;
+  --amber-800: #6b481f;
+  --amber-900: #5a3d1e;
+
+  --emerald-50: #eef7f2;
+  --emerald-100: #dcefe4;
+  --emerald-200: #bcdfcb;
+  --emerald-300: #94c9ac;
+  --emerald-500: #428f6a;
+  --emerald-600: #357a59;
+  --emerald-700: #2c654a;
+  --emerald-800: #26543e;
+  --emerald-900: #214634;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0a0f15;
+  --bg-surface: #111821;
+  --bg-subtle: #18212c;
+  --border-subtle: #24303e;
+  --border-strong: #344456;
+  --text-primary: #e9eef5;
+  --text-secondary: #b4c0ce;
+  --text-muted: #8b98a7;
+  --text-faint: #6f7c8c;
+  --strong: #2a3644;
+  --strong-hover: #39485a;
+  --overlay: #05080c;
+
+  --slate-50: #16202a;
+  --slate-100: #1c2834;
+  --slate-200: var(--border-subtle);
+  --slate-300: var(--border-strong);
+  --slate-400: var(--text-faint);
+  --slate-500: var(--text-muted);
+  --slate-600: var(--text-secondary);
+  --slate-700: #c2ccd8;
+  --slate-800: #d6dee7;
+  --slate-900: var(--text-primary);
+  --slate-950: var(--overlay);
+
+  --rose-50: #241614;
+  --rose-100: #2f1d19;
+  --rose-200: #4a2b26;
+  --rose-300: #633a33;
+  --rose-500: #d18c80;
+  --rose-600: #e0a89d;
+  --rose-700: #ecc2ba;
+  --rose-800: #f2d4ce;
+  --rose-900: #f7e3df;
+
+  --indigo-50: #16202b;
+  --indigo-100: #1b2937;
+  --indigo-200: #26384a;
+  --indigo-300: #34506a;
+  --indigo-500: #7fa3c7;
+  --indigo-600: #9ab8d6;
+  --indigo-700: #b3cbe2;
+  --indigo-800: #c9dbec;
+  --indigo-900: #dce8f4;
+
+  --amber-50: #241c10;
+  --amber-100: #2f2414;
+  --amber-200: #46351c;
+  --amber-300: #5f4724;
+  --amber-500: #d6a45e;
+  --amber-600: #e3b97f;
+  --amber-700: #efcf9f;
+  --amber-800: #f6ddb9;
+  --amber-900: #fbeacf;
+
+  --emerald-50: #12231a;
+  --emerald-100: #172c21;
+  --emerald-200: #21402f;
+  --emerald-300: #2c5740;
+  --emerald-500: #6fbf95;
+  --emerald-600: #8fd3ae;
+  --emerald-700: #a9e0c3;
+  --emerald-800: #c2ead4;
+  --emerald-900: #d9f3e4;
+}
+
+html {
+  background-color: var(--bg-canvas);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
+  background-image: radial-gradient(
+    1100px 520px at 50% -18%,
+    color-mix(in srgb, var(--indigo-50) 70%, transparent),
+    transparent 72%
+  );
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.dark body {
+  background-image: radial-gradient(
+    1100px 520px at 50% -18%,
+    color-mix(in srgb, var(--indigo-100) 42%, transparent),
+    transparent 72%
+  );
+}
+
+::selection {
+  background: color-mix(in srgb, var(--indigo-300) 55%, transparent);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--indigo-500) 70%, transparent);
+  outline-offset: 2px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* Form controls inherit the theme even where components rely on browser defaults. */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-faint);
+}
+
+option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--text-faint);
 }

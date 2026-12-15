@@ -75,8 +75,11 @@ def main() -> int:
     }
     try:
         manifest["database_file"] = backup_database(destination)
-        manifest["upload_files"] = copy_directory(settings.upload_dir, destination)
-        manifest["export_files"] = copy_directory(settings.export_dir, destination)
+        if settings.storage_backend == "local":
+            manifest["upload_files"] = copy_directory(settings.upload_dir, destination)
+            manifest["export_files"] = copy_directory(settings.export_dir, destination)
+        else:
+            manifest["files_backup"] = "skipped (documents live in Vercel Blob)"
     except Exception as exc:
         print(f"Backup failed: {exc}", file=sys.stderr)
         return 1
