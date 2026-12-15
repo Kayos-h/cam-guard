@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script>if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion-ready");</script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -76,6 +77,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" data-progress aria-hidden="true"></div>
 
   <header class="site-header" data-header>
     <a class="brand" href="/" aria-label="Hira Laxmi Enterprises home">
@@ -117,6 +119,16 @@
         <li><strong>What you get</strong><span>A website, a working system, or a simpler daily process.</span></li>
         <li><strong>How we work</strong><span>Start small, test with your team, and keep improving.</span></li>
       </ul>
+      <div class="hero-motion" aria-hidden="true">
+        <svg viewBox="0 0 560 520" fill="none">
+          <path class="flow flow-a" d="M28 360C150 360 150 180 280 180S410 320 532 320" />
+          <path class="flow flow-b" d="M58 180C180 180 190 360 320 360S440 200 522 200" />
+          <circle class="motion-node node-a" cx="280" cy="180" r="4" />
+          <circle class="motion-node node-b" cx="320" cy="360" r="4" />
+          <circle class="motion-node node-c" cx="532" cy="320" r="3" />
+          <circle class="motion-node node-d" cx="522" cy="200" r="3" />
+        </svg>
+      </div>
     </section>
 
     <section id="make" class="section section-shell">
@@ -163,9 +175,9 @@
           </div>
           <span class="make-tag">READY-MADE PRODUCTS</span>
           <div class="make-visual ledger-visual" aria-hidden="true">
-            <div><span>Sales</span><span>Rs 4,250</span></div>
-            <div><span>Credit</span><span>Rs 1,100</span></div>
-            <div><span>Cash in hand</span><span>Rs 3,150</span></div>
+            <div><span>Sales</span><span data-count="4250">Rs 4,250</span></div>
+            <div><span>Credit</span><span data-count="1100">Rs 1,100</span></div>
+            <div><span>Cash in hand</span><span data-count="3150">Rs 3,150</span></div>
           </div>
         </article>
       </div>
